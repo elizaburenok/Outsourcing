@@ -16,6 +16,9 @@ export default function ScenarioSwitch() {
   const scenarios = [
     { id: 'onboarding', label: 'Онбординг' },
     { id: 'case2', label: 'Готовые платежи' },
+    { id: 'case2_vat_future', label: 'Будущий НДС' },
+    { id: 'usn_correction_due', label: 'Доплата УСН · до срока' },
+    { id: 'usn_correction_overdue', label: 'Доплата УСН · с пенями' },
   ] as const
 
   return (

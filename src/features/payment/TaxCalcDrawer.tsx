@@ -1,13 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import { Drawer, DrawerHeader, DrawerFooter } from '@ds/components/Drawer'
 import { Cell } from '@ds/components/Cell'
 import { AccordeonCell } from '@ds/components/AccordeonCell'
 import { formatMoney } from '@/lib/format'
-import { USN_CALC, getCalcBreakdown, type Payable, type CalcBreakdown } from '@/data/payment'
+import { getCalcBreakdown, type Payable, type CalcBreakdown } from '@/data/payment'
+import { getUsnCumulative, type UsnPeriod } from '@/data/usnCumulative'
 import type { PayCategory } from '@/data/august'
 import { pluralOps, pluralContractors } from '@/lib/plural'
 import { getVatCalculation } from '@/data/vat'
+import { getUsnCorrection, USN_CORRECTION_CONTRACTORS, correctedIncome } from '@/data/usnCorrection'
 import { VatCategoryDetails } from './VatContractorDetails'
 import backIcon from './assets/figma-arrow-left.svg'
 import closeIcon from './assets/figma-close.svg'
@@ -51,6 +54,7 @@ export default function TaxCalcDrawer({
 }) {
   const calc = getCalcBreakdown(payable)
   const vat = getVatCalculation(payable)
+  const correction = getUsnCorrection(payable.id)
   const [selectedContractor, setSelectedContractor] = useState<{ kind: 'sale' | 'purchase'; name: string } | null>(null)
   const [expandedKind, setExpandedKind] = useState<'sale' | 'purchase' | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -61,10 +65,10 @@ export default function TaxCalcDrawer({
       bodyRef.current.scrollTop = savedScrollTop.current
     }
   }, [open, selectedContractor])
-  if (!calc && !vat) return null
+  if (!calc && !vat && !correction) return null
 
   return (
-    <Drawer open={open} onClose={close} side="right" aria-label={selectedContractor ? `Документы: ${selectedContractor.name}` : 'Расчёт налога'} className={vat ? 'tcd--vat' : undefined}>
+    <Drawer open={open} onClose={close} side="right" aria-label={selectedContractor ? `Документы: ${selectedContractor.name}` : 'Расчёт налога'} className={vat ? 'tcd--vat' : calc?.kind === 'usn' ? 'tcd--usn' : undefined}>
       <DrawerHeader onClose={close}
         subtitle={selectedContractor ? selectedContractor.kind === 'purchase' ? 'Покупка' : 'Продажа' : undefined}
         backAction={selectedContractor ? { onClick: () => setSelectedContractor(null), label: 'Назад к расчёту налога', icon: <img src={backIcon} alt="" /> } : undefined}
@@ -75,6 +79,8 @@ export default function TaxCalcDrawer({
       <div ref={bodyRef} key={selectedContractor?.name ?? 'summary'} className={`tcd__body${selectedContractor ? ' tcd__body--details' : ''}`}>
         {vat && selectedContractor ? <VatCategoryDetails kind={selectedContractor.kind} vat={vat} selectedName={selectedContractor.name} /> : vat ? (
           <VatCalc vat={vat} payable={payable} expandedKind={expandedKind} onExpand={setExpandedKind} onSelectContractor={(kind, name) => { savedScrollTop.current = bodyRef.current?.scrollTop ?? 0; setSelectedContractor({ kind, name }) }} />
+        ) : correction ? (
+          <UsnCorrectionCalc />
         ) : calc?.kind === 'usn' ? (
           <UsnCalc />
         ) : calc ? (
@@ -82,7 +88,7 @@ export default function TaxCalcDrawer({
         ) : null}
       </div>
 
-      {!vat && <DrawerFooter
+      {!vat && !correction && <DrawerFooter
         type="1 Button"
         primaryAction={
           calc?.kind === 'usn'
@@ -92,6 +98,19 @@ export default function TaxCalcDrawer({
       />}
     </Drawer>
   )
+}
+
+function UsnCorrectionCalc() {
+  return <>
+    <div className="tcd__income-head"><div><h3 className="tcd__income-title">Операции за&nbsp;9&nbsp;месяцев</h3><p className="tcd__income-desc">{pluralContractors(USN_CORRECTION_CONTRACTORS.length)}</p></div><span className="tcd__income-total">{formatMoney(correctedIncome)}</span></div>
+    <ul className="tcd__list">
+      {USN_CORRECTION_CONTRACTORS.map((contractor) => <li className="tcd__row" key={contractor.id}>
+        <span className="tcd__avatar" style={{ background: contractor.color }} aria-hidden>{contractor.initials}</span>
+        <span className="tcd__row-text"><span className="tcd__row-name">{contractor.name}</span><span className="tcd__row-ops">{pluralOps(contractor.ops)}</span></span>
+        <span className="tcd__row-amount">{formatMoney(contractor.amount)}</span>
+      </li>)}
+    </ul>
+  </>
 }
 
 type VatCalculation = NonNullable<ReturnType<typeof getVatCalculation>>
@@ -112,18 +131,18 @@ function VatCalc({ vat, payable, expandedKind, onExpand, onSelectContractor }: {
     { kind: 'purchase' as const, title: 'Покупки', amount: purchasesVat,
       hasDocuments: [purchases, purchaseAdvances, purchaseOffsets].some((section) => section.documents.length > 0) },
   ].filter(({ hasDocuments }) => hasDocuments)
-  const simpleRateDemo = payable.id.endsWith('c2-nds-q3-1') && vat.rate === 5
+  const simpleRateDemo = payable.id.includes('c2-nds-q3') && vat.rate === 5
   return <>
     {!simpleRateDemo && <div className="tcd__heading">
       <h2 className="tcd__heading-title">НДС за {vat.quarter} квартал 2026</h2>
     </div>}
     <div className="tcd__summary tcd__summary--vat-design">
       {simpleRateDemo
-        ? <p className="tcd__hint">Бухгалтер посчитал НДС по закрывающим документам и авансовым платежам.</p>
+        ? <p className="tcd__hint">{payable.quarterlyDraft ? 'Бухгалтер уточняет НДС по документам и авансовым платежам.' : 'Бухгалтер посчитал НДС по закрывающим документам и авансовым платежам.'}</p>
         : <p className="tcd__hint">{vat.penalty !== undefined ? 'Бухгалтер уточнил расчёт НДС к доплате' : 'Бухгалтер посчитал налог к уплате'}</p>}
       {simpleRateDemo && <div className="tcd__line">
-        <p className="tcd__line-label">НДС за текущий квартал платится в следующем квартале: ежемесячно, равными частями</p>
-        <p className="tcd__line-value">{formatMoney(vat.tax)} / 3 = {formatMoney(vat.installments[0])}</p>
+        <p className="tcd__line-label">{payable.quarterlyDraft ? 'Предварительная сумма НДС за квартал' : 'НДС за текущий квартал платится в следующем квартале: ежемесячно, равными частями'}</p>
+        <p className="tcd__line-value">{payable.quarterlyDraft ? formatMoney(payable.amount) : `${formatMoney(vat.tax)} / 3 = ${formatMoney(vat.installments[0])}`}</p>
       </div>}
       {purchaseAdvances.documents.length > 0 && <div className="tcd__line">
         <p className="tcd__line-label">НДС с покупок: по счетам-фактурам + с предоплаты − зачёт предоплаты</p>
@@ -172,7 +191,16 @@ function VatCalc({ vat, payable, expandedKind, onExpand, onSelectContractor }: {
 }
 
 function UsnCalc() {
-  const c = USN_CALC
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedPeriod = Number(searchParams.get('usnPeriod'))
+  const period: UsnPeriod = requestedPeriod === 3 || requestedPeriod === 6 || requestedPeriod === 9 || requestedPeriod === 12 ? requestedPeriod : 9
+  const periodText = `${period} ${period === 3 ? 'месяца' : 'месяцев'}`
+  const c = getUsnCumulative(period)
+  const setPeriod = (months: UsnPeriod) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('usnPeriod', String(months))
+    setSearchParams(next, { replace: true })
+  }
   return (
     <>
       <div className="tcd__heading">
@@ -180,10 +208,20 @@ function UsnCalc() {
         <Info size={18} strokeWidth={2} className="tcd__heading-info" aria-hidden />
       </div>
 
+      <div className="tcd__periods" role="group" aria-label="Период расчёта УСН">
+        {([3, 6, 9, 12] as const).map((months) => (
+          <button key={months} type="button" className={`tcd__period${period === months ? ' tcd__period--active' : ''}`}
+            aria-pressed={period === months} onClick={() => setPeriod(months)}>
+            {months} мес.
+          </button>
+        ))}
+      </div>
+      {period !== 9 && <p className="tcd__period-note">{c.illustrative ? 'Пример расчёта по итогам года' : 'Пример расчёта за выбранный период'} · платёж на странице относится к 9 месяцам.</p>}
+
       <div className="tcd__summary">
         <p className="tcd__hint">
-          Убедитесь, что каждая <span className="tcd__accent">операция</span> относится к
-          корректной системе налогообложения — тогда расчёт налога будет верным.
+          Доход и вычеты считаем нарастающим итогом с 1 января. Ранее уплаченные авансы
+          вычитаем, чтобы не платить за те же поступления дважды.
         </p>
 
         <div className="tcd__line">
@@ -196,8 +234,13 @@ function UsnCalc() {
         </div>
 
         <div className="tcd__line">
-          <p className="tcd__line-label">Вычитаем страховые взносы и уплаченные авансы по УСН</p>
-          <p className="tcd__line-value">− {formatMoney(c.deduction)}</p>
+          <p className="tcd__line-label">Вычитаем страховые взносы за период</p>
+          <p className="tcd__line-value">− {formatMoney(c.contributions)}</p>
+        </div>
+
+        <div className="tcd__line">
+          <p className="tcd__line-label">Учитываем ранее уплаченные авансы по УСН</p>
+          <p className="tcd__line-value">− {formatMoney(c.paidAdvances)}</p>
         </div>
 
         <div className="tcd__divider" />
@@ -209,7 +252,7 @@ function UsnCalc() {
       </div>
 
       <div className="tcd__income-head">
-        <h3 className="tcd__income-title">Доход по УСН в {c.yearLabel} году</h3>
+        <h3 className="tcd__income-title">Операции за {periodText}</h3>
         <span className="tcd__income-total">{formatMoney(c.income)}</span>
       </div>
 
@@ -227,6 +270,7 @@ function UsnCalc() {
           </li>
         ))}
       </ul>
+
     </>
   )
 }

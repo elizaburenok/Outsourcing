@@ -27,6 +27,41 @@
   flex: none;
 }
 
+.tcd__periods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1x);
+  padding: var(--space-1x);
+  border-radius: var(--radius-3x);
+  background: var(--color-page-secondary);
+}
+
+.tcd__period {
+  border: 0;
+  border-radius: var(--radius-2-5x);
+  padding: var(--space-2x) var(--space-1x);
+  background: transparent;
+  color: var(--color-primitive-secondary);
+  font-size: var(--font-size-m);
+  line-height: var(--line-height-m);
+  font-weight: var(--font-weight-medium);
+}
+
+.tcd__period--active {
+  background: var(--color-primitive-default-fixed);
+  color: var(--color-primitive-primary);
+}
+
+.tcd__period:focus-visible {
+  outline: var(--space-0-5x) solid var(--color-primitive-brand);
+}
+
+.tcd__period-note {
+  color: var(--color-primitive-secondary);
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-s);
+}
+
 /* Разбор расчёта — карточка с обводкой */
 .tcd__summary {
   display: flex;
@@ -229,7 +264,8 @@
   white-space: nowrap;
 }
 
-.tcd--vat {
+.tcd--vat,
+.tcd--usn {
   width: 629px;
 }
 
@@ -388,7 +424,8 @@
 }
 
 @media (max-width: 900px) {
-  .tcd--vat {
+  .tcd--vat,
+  .tcd--usn {
     width: 100%;
     max-width: 100vw;
   }

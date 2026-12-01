@@ -55,6 +55,13 @@ test('базовый платёж НДС 5% за III квартал соотве
   assert.equal(result.sections[0].gross + result.sections[1].gross - result.sections[2].gross, 10_275_237)
 })
 
+test('будущий единый платёж использует квартальный расчёт НДС 5%', () => {
+  const result = getVatCalculation({ category: 'nds', id: 'demo-future-c2-nds-q3', vatRate: 5 })
+  assert.ok(result)
+  assert.equal(result.tax, 489_297)
+  assert.equal(result.quarter, 'III')
+})
+
 test('аванс при отгрузке не увеличивает налог повторно', () => {
   const documents = [
     { id: 'advance', kind: 'advance', contractor: 'Клиент', title: 'Предоплата', gross: 122_000 },

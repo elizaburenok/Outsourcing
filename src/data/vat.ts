@@ -232,7 +232,7 @@ export function getVatCalculation(payable: Pick<Payable, 'category' | 'id' | 'va
   const isQ3 = payable.id.includes('q3')
   if (isQ3 && !/(?:c2|c3)-nds-q3/.test(payable.id)) return undefined
   const rate = payable.vatRate ?? (isQ3 ? 22 : 5)
-  const documents = payable.id.endsWith('c2-nds-q3-1') ? CASE2_Q3_DOCUMENTS : isQ3 ? Q3_DOCUMENTS : Q2_DOCUMENTS
+  const documents = payable.id.includes('c2-nds-q3') ? CASE2_Q3_DOCUMENTS : isQ3 ? Q3_DOCUMENTS : Q2_DOCUMENTS
   const result = calculateVat(documents, rate)
   return {
     ...result, penalty: undefined,

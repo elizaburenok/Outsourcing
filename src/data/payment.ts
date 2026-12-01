@@ -15,6 +15,7 @@ import { CASE3_PAYABLES } from './case3'
 import { DEMO_PAYABLES } from './paymentDemos'
 import { IP_CASE } from './ipCase'
 import { IP_DECEMBER_CASE } from './ipDecemberCase'
+import { getUsnCorrection } from './usnCorrection'
 
 /** Счёт списания (номинальный, для показа). */
 export const PAYMENT_ACCOUNT = '2 480 310,55 ₽ — Расчётный, ···7742'
@@ -60,6 +61,8 @@ export type Payable = {
   paidTitle: string
   amount: number
   vatRate?: 5 | 7 | 22
+  quarterlyDraft?: boolean
+  payFromLabel?: string
   /** «до 28 октября» / «до 28 августа». */
   dueLabel: string
   /** Получатель платежа. */
@@ -84,6 +87,8 @@ function toPayable(
     paidTitle: p.id.startsWith('ip-') && p.category === 'salary' ? 'Зарплата выплачена!' : CATEGORY_PAID_TITLE[p.category],
     amount: p.amount,
     vatRate: 'vatRate' in p ? p.vatRate : undefined,
+    quarterlyDraft: 'quarterlyDraft' in p ? p.quarterlyDraft : undefined,
+    payFromLabel: 'payFromLabel' in p ? p.payFromLabel : undefined,
     dueLabel: p.dueLabel ?? '',
     requisites,
     account: PAYMENT_ACCOUNT,
@@ -93,6 +98,8 @@ function toPayable(
 
 /** Собрать вью-модель платежа по id (из общего списка августа или квартального аванса УСН). */
 export function getPayableById(id: string): Payable | undefined {
+  const correction = getUsnCorrection(id)
+  if (correction) return toPayable(correction.payment, 'Аванс за 9 месяцев 2026', correction.paid ? correction.payment.title : 'Доплата по УСН')
   if (id === USN_ADVANCE.id) return toPayable(USN_ADVANCE, 'Аванс за 9 месяцев 2026')
   const p =
     AUGUST_PAYMENTS.find((x) => x.id === id) ??
@@ -105,6 +112,7 @@ export function getPayableById(id: string): Payable | undefined {
   if (!p) return undefined
   // НДС: в навигации отделяем квартал от номера части, как в макете платежа.
   if (p.category === 'nds') {
+    if (p.quarterlyDraft) return toPayable(p, '', p.title)
     const match = p.title.match(/^(?:НДС: )?(\d+-й) платёж за (I|II|III|IV) квартал$/)
     return match ? toPayable(p, `${match[1]} платёж`, `НДС за ${match[2]} квартал`) : toPayable(p, '', p.title)
   }

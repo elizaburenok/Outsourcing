@@ -1,7 +1,7 @@
 .case2 { gap: var(--space-4x); }
 .case2 .av__links { margin-top: var(--space-4x); }
 
-/* Платежи и задачи идут отдельными блоками. */
+/* Платежи остаются отдельным блоком под задачей на доплату. */
 .case2 > [data-coach='pay'] {
   margin-bottom: 0;
 }
@@ -16,10 +16,8 @@
 
 @media (max-width: 600px) {
   .case2 { gap: var(--space-4x); }
-  .case2 > .client-tasks__create { display: none; }
   .case2 > [data-coach='pay'] { order: 1; }
-  .case2 > .client-tasks__entry { order: 2; }
-  .case2 > .av__links { order: 3; margin-top: var(--space-4x); gap: var(--space-8x); }
+  .case2 > .av__links { order: 2; margin-top: var(--space-4x); gap: var(--space-8x); }
 
   .case2 .av__pay-head {
     padding-top: var(--space-5x);

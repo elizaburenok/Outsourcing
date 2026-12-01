@@ -1,6 +1,9 @@
 /** Денежный формат ₽ с неразрывными пробелами между разрядами. */
 export function formatMoney(value: number): string {
-  return value.toLocaleString('ru-RU').replace(/\s/g, ' ') + ' ₽'
+  return value.toLocaleString('ru-RU', Number.isInteger(value) ? undefined : {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).replace(/\s/g, ' ') + ' ₽'
 }
 
 /**
