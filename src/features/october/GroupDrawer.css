@@ -15,6 +15,18 @@
   padding: 0 var(--space-5x) var(--space-6x);
 }
 
+.gd__correction-notice {
+  flex-shrink: 0;
+}
+
+.gd__correction-notice svg {
+  color: var(--color-primitive-error);
+}
+
+.gd__correction-notice {
+  border-radius: var(--radius-3x);
+}
+
 /* Табы «К уплате / Выполнено» (DS Tabs Carousel) — закреплены под общей суммой,
    вне скролла списка (макет 1112-12994). flex-shrink:0 — не схлопываются на длинном списке. */
 .gd__tabs {

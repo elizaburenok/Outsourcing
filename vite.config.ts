@@ -10,6 +10,7 @@ const DS = path.resolve(__dirname, './design-system')
 
 export default defineConfig({
   base: process.env.GITHUB_PAGES === 'true' ? '/Outsourcing/' : '/',
+  cacheDir: '.vite',
   plugins: [react()],
   resolve: {
     alias: {

@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Drawer, DrawerHeader, DrawerFooter } from '@ds/components/Drawer'
 import { Tabs } from '@ds/components/Tabs'
+import { ContextualNotification } from '@ds/components/ContextualNotification'
 import { formatMoney } from '@/lib/format'
-import { payTo } from '@/routes'
+import { payTo, ROUTES } from '@/routes'
 import { usePayments } from '@/state/PaymentsProvider'
 import { type AugustPayment, type PayCategory } from '@/data/august'
 import PaymentRow from '@/features/august/PaymentRow'
@@ -68,13 +69,14 @@ export default function GroupDrawer({
   const { markPaid } = usePayments()
   const [showAccounts, setShowAccounts] = useState(false)
   const [showResult, setShowResult] = useState(false)
-  const [tab, setTab] = useState<DrawerTab>('topay')
+  const [tab, setTab] = useState<DrawerTab>(() => items.length === 0 && doneItems.length > 0 ? 'done' : 'topay')
 
   // `hasEstimate` — есть ли у платежа известная сумма (предварительная либо твёрдая).
   const hasEstimate = (p: AugustPayment) =>
     p.state !== 'process' || p.preliminary || !!p.payFromLabel
   // Что можно платить сейчас, а что ещё нет («в расчёте» / «по графику»).
   const payable = items.filter((p) => p.state !== 'process')
+  const correctionItem = items.find((p) => p.id.startsWith('usn-correction-') && p.id !== 'usn-correction-original')
   const upcoming = items.filter((p) => p.state === 'process')
   // Разделение на «сейчас / позже» показываем только когда в группе есть и то и другое.
   // Если что-то одно — список рисуем как раньше, чтобы не менять остальные экраны.
@@ -114,6 +116,8 @@ export default function GroupDrawer({
   function finishResult() {
     setShowResult(false)
     onClose()
+    if (payable.some((p) => p.id.startsWith('usn-correction-')))
+      navigate(`${ROUTES.home}?usnDone=1`)
   }
 
   /**
@@ -127,9 +131,9 @@ export default function GroupDrawer({
         payment={p}
         edgePadding="off"
         verticalSpacing="none"
-        amountCaption={isMixed && p.state === 'process' && p.amount > 0 ? 'Пока рано' : undefined}
+        amountCaption={p.quarterlyDraft ? 'В процессе' : isMixed && p.state === 'process' && p.amount > 0 ? 'Пока рано' : undefined}
         onClick={
-          p.state === 'process'
+          p.state === 'process' && !p.quarterlyDraft
             ? undefined
             : () => {
                 onClose()
@@ -144,7 +148,7 @@ export default function GroupDrawer({
    *  с заголовком-подписью и внутренним отступом 24px до строк (макет 949-17180). */
   const upcomingGroup = (
     <section className="gd__upcoming">
-      <p className="gd__upcoming-label">Не входит в расчёты</p>
+      <p className="gd__upcoming-label">{upcoming.some((p) => p.quarterlyDraft) ? 'Формируется' : 'Не входит в расчёты'}</p>
       <div className="gd__list">{upcoming.map(row)}</div>
     </section>
   )
@@ -179,7 +183,7 @@ export default function GroupDrawer({
       <div className="gd__list">
         {doneItems.map((p) => (
           <div key={p.id} className="gd__row">
-            <PaymentRow payment={p} edgePadding="off" verticalSpacing="none" />
+            <PaymentRow payment={p} edgePadding="off" verticalSpacing="none" completedLayout />
           </div>
         ))}
       </div>
@@ -211,7 +215,18 @@ export default function GroupDrawer({
           />
         </div>
 
-        <div className="gd__body">{tab === 'topay' ? toPayList() : doneList()}</div>
+        <div className="gd__body">{tab === 'topay' ? <>
+          {toPayList()}
+          {correctionItem && <ContextualNotification
+            className="gd__correction-notice"
+            tone="brand"
+            compact
+            icon={<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8.25 3.5a2 2 0 0 1 3.5 0l6.3 11.4a2 2 0 0 1-1.75 3H3.7a2 2 0 0 1-1.75-3L8.25 3.5Z" fill="currentColor" /><path d="M10 7v4.6" stroke="white" strokeWidth="1.8" strokeLinecap="round" /><circle cx="10" cy="14.4" r="1" fill="white" /></svg>}
+            title={correctionItem.state === 'overdue'
+              ? 'Уплатите налог и пени как можно быстрее'
+              : 'Важно уплатить налог вовремя, чтобы избежать пени'}
+          />}
+        </> : doneList()}</div>
 
         {tab === 'topay' && payable.length > 0 && (
           <DrawerFooter type="1 Button" primaryAction={{ label: payAllLabel, onClick: payAll }} />

@@ -1,0 +1,29 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1x);
+  width: 100%;
+  padding: var(--space-4x) var(--space-5x);
+  border: 0;
+  border-radius: var(--radius-3x);
+  background: var(--t-bg-error);
+  color: var(--color-primitive-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.root:hover { filter: brightness(0.98); }
+.root:focus-visible { outline: var(--space-0-5x) solid var(--color-primitive-brand); outline-offset: var(--space-0-5x); }
+
+.title {
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-s);
+  font-weight: var(--font-weight-demi-bold);
+}
+
+.description {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-regular);
+}

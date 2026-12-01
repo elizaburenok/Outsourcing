@@ -17,8 +17,8 @@ import './HomePage.css'
  * (`HomeCardsView`), состояние — severity, просрочка поднимает карточку наверх.
  *
  * Демо-тумблер также отдаёт КЕЙС 2 — отдельный экран (`Case2View`, макет 210-28862) для ООО
- * на УСН «Доходы» 6% + НДС: кнопка «Создать задачу», блок «Платежи» (УСН/НДС/сотрудники) и
- * блок «Задачи». В правой колонке у Кейса 2 — виджет общей суммы к уплате (макет 892-86541).
+ * на УСН «Доходы» 6% + НДС: блок «Платежи» (УСН/НДС/сотрудники).
+ * В правой колонке у Кейса 2 — виджет общей суммы к уплате (макет 892-86541).
  * Прежние экраны групп-по-состоянию (`AugustGroupsView`, `OctoberGroupsView`) остаются в
  * коде для сравнения, но не подключены к роутам.
  */
@@ -45,7 +45,7 @@ export default function HomePage() {
           hasBackButton
           hasTextBlock
           title={isOnboarding ? onboardingTitles[onboardingPage] : 'Онлайн-бухгалтерия'}
-          subtitle={isOnboarding ? (onboardingPage.endsWith('-reports') ? (onboardingPage.startsWith('ozon') ? 'Ozon' : 'Wildberries') : onboardingPage === 'home' ? (scenario === 'onboarding_vat' ? 'ООО · УСН «Доходы» 6% + НДС 5%' : 'ООО · УСН «Доходы» 6%') : onboardingPage === 'signature' || onboardingPage === 'sfr' ? 'На АО «Точка»' : undefined) : caseData.taxpayer === 'ip' ? 'ИП · УСН «Доходы» 6% + НДС 5%' : isOb ? `ООО · УСН «Доходы» 6% + НДС ${caseData.nds[0]?.vatRate ?? 22}%` : 'УСН «Доходы» + НДС 5%'}
+          subtitle={isOnboarding ? (onboardingPage.endsWith('-reports') ? (onboardingPage.startsWith('ozon') ? 'Ozon' : 'Wildberries') : onboardingPage === 'home' ? (scenario === 'onboarding_vat' ? 'ООО · УСН «Доходы» 6% + НДС 5%' : 'ООО · УСН «Доходы» 6%') : onboardingPage === 'signature' || onboardingPage === 'sfr' ? 'На АО «Точка»' : undefined) : caseData.taxpayer === 'ip' ? 'ИП · УСН «Доходы» 6% + НДС 5%' : isOb ? caseData.nds.length ? `ООО · УСН «Доходы» 6% + НДС ${caseData.nds[0].vatRate ?? 22}%` : 'ООО · УСН «Доходы» 6%' : 'УСН «Доходы» + НДС 5%'}
           hasRootLink={isOnboarding && onboardingPage !== 'home'}
           rootLinkText="Онлайн-бухгалтерия"
           onRootLinkClick={() => setOnboardingPage('home')}

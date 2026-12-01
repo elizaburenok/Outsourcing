@@ -11,6 +11,7 @@ import { ROUTES } from '@/routes'
 import { formatMoney } from '@/lib/format'
 import { getPayableById } from '@/data/payment'
 import { getVatCalculation } from '@/data/vat'
+import { getUsnCorrection, estimatedPenalty } from '@/data/usnCorrection'
 import { usePayments } from '@/state/PaymentsProvider'
 import TaxCalcDrawer from './TaxCalcDrawer'
 import PaymentResultModal from './PaymentResultModal'
@@ -54,7 +55,7 @@ export default function TaxPaymentPage() {
   const { markPaid, isPaid } = usePayments()
   const payable = getPayableById(id)
 
-  const [showCalc, setShowCalc] = useState(false)
+  const [showCalc, setShowCalc] = useState(() => new URLSearchParams(window.location.search).has('usnPeriod'))
   const [showResult, setShowResult] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -72,16 +73,22 @@ export default function TaxPaymentPage() {
 
   if (!payable) return null
   const vat = getVatCalculation(payable)
-  const paid = isPaid(payable.id)
+  const correction = getUsnCorrection(payable.id)
+  const paid = isPaid(payable.id) || !!correction?.paid
   const amount = payable.amount
 
   function goHome() {
-    navigate(ROUTES.home)
+    navigate(correction && paid ? `${ROUTES.home}?usnDone=1` : ROUTES.home)
   }
 
   function pay() {
     markPaid(payable!.id)
     setShowResult(true)
+  }
+
+  function markAlreadyPaid() {
+    markPaid(payable!.id)
+    navigate(correction ? `${ROUTES.home}?usnDone=1` : ROUTES.home)
   }
 
   return (
@@ -102,10 +109,12 @@ export default function TaxPaymentPage() {
       <div className="tpp">
         <header className="tpp__header">
           <p className="tpp__amount">{formatMoney(amount)}</p>
-          {payable.dueLabel && <p className="tpp__due">{vat && paid ? 'Уплачено' : vat?.penalty ? `Срок уплаты истёк ${payable.dueLabel}` : `До ${payable.dueLabel}`}</p>}
+          {payable.quarterlyDraft ? <p className="tpp__due">Октябрь–ноябрь</p> : payable.dueLabel && <p className={`tpp__due${correction?.overdue && !paid ? ' tpp__due--overdue' : ''}`}>{correction && paid ? `Уплачено ${correction.payment.paidLabel ?? 'сегодня'}` : correction?.overdue ? `Просроченное ${payable.dueLabel}` : vat && paid ? 'Уплачено' : vat?.penalty ? `Срок уплаты истёк ${payable.dueLabel}` : `До ${payable.dueLabel}`}</p>}
         </header>
 
-        {!vat && <HeaderButton
+        {correction?.overdue && !paid && <p className="tpp__overdue-note">Срок уплаты вышел — налоговая может начислить пени</p>}
+
+        {!vat && !correction && <HeaderButton
           className="tpp__change-amount-btn"
           visualVariant="Secondary"
           icon={<Pencil size={20} strokeWidth={1.75} />}
@@ -114,10 +123,19 @@ export default function TaxPaymentPage() {
           Изменить сумму
         </HeaderButton>}
 
+        {correction && <div className="tpp__vat-summary">
+          <div className="tpp__vat-copy">
+            <p>{paid ? 'После уточнения расчёта УСН понадобилась доплата. Вы её уплатили.' : 'После уточнения расчёта УСН оказалось, что для уплаты налога нужна доплата. Уплатите как можно быстрее, за каждый просроченный день начисляются пени.'}</p>
+            {correction.overdue && <div className="tpp__correction-penalty"><span>Начисленные пени</span><strong>{formatMoney(estimatedPenalty)}</strong></div>}
+          </div>
+        </div>}
+
         {vat && (
           <div className="tpp__vat-summary">
             <div className="tpp__vat-copy">
-              {vat.penalty !== undefined ? (
+              {payable.quarterlyDraft ? (
+                <p>Бухгалтер ещё уточняет НДС за {vat.quarter} квартал. Пока показываем общую предварительную сумму платежа за квартал.</p>
+              ) : vat.penalty !== undefined ? (
                 <>
                   <p>При сверке мы нашли продажи и покупку за III квартал, которые пропустили в расчёте. Мы учли документы и пересчитали НДС.</p>
                   <p>К доплате {formatMoney(vat.tax)}. За просрочку начислены пени {formatMoney(vat.penalty)}.</p>
@@ -135,8 +153,8 @@ export default function TaxPaymentPage() {
               )}
             </div>
             <div className="tpp__vat-total">
-              <span>{vat.penalty !== undefined ? 'Всего с пенями' : `Всего НДС за ${vat.quarter} квартал`}</span>
-              <strong>{formatMoney(vat.tax + (vat.penalty ?? 0))}</strong>
+              <span>{payable.quarterlyDraft ? `Предварительно за ${vat.quarter} квартал` : vat.penalty !== undefined ? 'Всего с пенями' : `Всего НДС за ${vat.quarter} квартал`}</span>
+              <strong>{formatMoney(payable.quarterlyDraft ? amount : vat.tax + (vat.penalty ?? 0))}</strong>
             </div>
           </div>
         )}
@@ -144,7 +162,7 @@ export default function TaxPaymentPage() {
         <div className="tpp__navigators">
           {payable.hasCalc && (
             <NavTile
-              title={vat ? 'Расчёт налога' : 'Расчёт налогов'}
+              title={vat || correction ? 'Расчёт налога' : 'Расчёт налогов'}
               description="Почему такая сумма?"
               icon={<Calculator size={22} strokeWidth={1.75} />}
               onClick={() => setShowCalc(true)}
@@ -158,7 +176,7 @@ export default function TaxPaymentPage() {
           />
         </div>
 
-        <button
+        {!payable.quarterlyDraft && !paid && <button
           type="button"
           className="tpp__account"
           onClick={() => setToast('Выбор счёта недоступен в прототипе')}
@@ -168,20 +186,23 @@ export default function TaxPaymentPage() {
             <span className="tpp__account-value">{payable.account}</span>
           </span>
           <ChevronDown size={18} strokeWidth={2} className="tpp__account-chevron" />
-        </button>
+        </button>}
       </div>
 
       <div className="tpp__footer">
+        {!payable.quarterlyDraft && !paid && <>
         <Button
           className="tpp__footer-btn"
           visualVariant="Secondary"
-          onClick={vat ? () => { markPaid(payable.id); goHome() } : () => setToast('Отметить сданным появится позже')}
+          onClick={vat || correction ? markAlreadyPaid : () => setToast('Отметить сданным появится позже')}
         >
-          {vat ? 'Уже уплачено' : 'Уже сдано'}
+          {vat || correction ? 'Уже уплачено' : 'Уже сдано'}
         </Button>
         <Button className="tpp__footer-btn" visualVariant="Primary" onClick={pay} disabled={paid}>
           Уплатить
         </Button>
+        </>}
+        {payable.quarterlyDraft && <Button className="tpp__footer-btn" visualVariant="Primary" disabled>Платёж ещё формируется</Button>}
       </div>
 
       {payable.hasCalc && (
@@ -193,7 +214,7 @@ export default function TaxPaymentPage() {
       )}
 
       {showResult && (
-        <PaymentResultModal title={payable.paidTitle} onDone={goHome}>
+        <PaymentResultModal title={correction ? 'Доплата по УСН уплачена!' : payable.paidTitle} onDone={goHome}>
           <p>Отправили платёж {formatMoney(amount)}.</p>
           <p>Информация по платежу появится в ленте событий в течение 5 минут.</p>
         </PaymentResultModal>

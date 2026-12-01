@@ -52,6 +52,7 @@ export function paymentNote(p: AugustPayment) {
   const sfr = !p.viaEnp && p.category === 'travma' ? ' · в СФР, мимо ЕНП' : ''
   if (p.state === 'paid') return <span className="pay-note">Оплачено {p.paidLabel}</span>
   if (p.state === 'process') {
+    if (p.quarterlyDraft) return <span className="pay-note">С {p.payFromLabel} по {p.dueLabel}</span>
     // preliminary — окно «С … по …»; «пока рано» с известной датой окна — «С …»;
     // иначе сумма ещё считается — «Рассчитаем до …».
     let note = `Рассчитаем до ${p.dueLabel}`
@@ -77,6 +78,7 @@ export default function PaymentRow({
   verticalSpacing = 'compact',
   amountCaption,
   hideIcon = false,
+  completedLayout = false,
 }: {
   payment: AugustPayment
   /** Если задан — строка кликабельна (ведёт на страницу уплаты). */
@@ -90,6 +92,8 @@ export default function PaymentRow({
   amountCaption?: string
   /** Скрыть лого-иконку слева (в дровере раздела строки без аватара — макет 949-17180). */
   hideIcon?: boolean
+  /** Во вкладке «Выполнено» сумма стоит под названием, как в макете истории платежей. */
+  completedLayout?: boolean
 }) {
   const isProcess = payment.state === 'process'
   // «Пока рано» с известной суммой (`payFromLabel`) — показываем сумму и чистую иконку,
@@ -102,7 +106,7 @@ export default function PaymentRow({
       verticalSpacing={verticalSpacing}
       edgePadding={edgePadding}
       title={<span className="pay-title">{payment.title}</span>}
-      description={paymentNote(payment)}
+      description={completedLayout ? <span className="pay-note">{formatMoney(payment.amount)}</span> : paymentNote(payment)}
       leftAccessory={
         hideIcon ? undefined : pending ? (
           <PayIconPending category={payment.category} />
@@ -111,7 +115,7 @@ export default function PaymentRow({
         )
       }
       rightAccessory={
-        pending ? undefined : amountCaption ? (
+        completedLayout || pending ? undefined : amountCaption ? (
           <span className="pay-amount-col">
             <span className="pay-amount">{formatMoney(payment.amount)}</span>
             <span className="pay-amount-caption">{amountCaption}</span>

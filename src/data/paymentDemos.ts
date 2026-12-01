@@ -3,6 +3,7 @@ import { CASE3 } from './case3'
 import { IP_CASE } from './ipCase'
 import { IP_DECEMBER_CASE } from './ipDecemberCase'
 import type { AugustPayment, PayState } from './august'
+import { USN_CORRECTION_DEMOS } from './usnCorrection'
 
 /** Три снимка одних и тех же обязательств: расчёт, готовность и просрочка. */
 function paymentDemo(state: PayState): ObCaseData {
@@ -21,10 +22,31 @@ function paymentDemo(state: PayState): ObCaseData {
   return { taxes, nds, employees, payables: [...taxes, ...nds, ...employees], historyLabel: 'Октябрь' }
 }
 
+const futureVat = {
+  ...CASE2.nds[0],
+  id: 'demo-future-c2-nds-q3',
+  title: 'НДС за III квартал',
+  amount: 489_297,
+  state: 'process',
+  preliminary: true,
+  payFromLabel: '1 октября',
+  dueLabel: '28 ноября',
+  quarterlyDraft: true,
+} satisfies AugustPayment
+
+const dueDemo = paymentDemo('due')
+const futureVatDemo: ObCaseData = {
+  ...dueDemo,
+  nds: [futureVat],
+  payables: [...dueDemo.taxes, futureVat, ...dueDemo.employees],
+}
+
 export const PAYMENT_DEMOS = {
   case2_pending: paymentDemo('process'),
-  case2: paymentDemo('due'),
+  case2: dueDemo,
+  case2_vat_future: futureVatDemo,
   case2_overdue: paymentDemo('overdue'),
+  ...USN_CORRECTION_DEMOS,
 } as const
 
 export const DEMO_PAYABLES = Object.values(PAYMENT_DEMOS).flatMap((data) => data.payables)

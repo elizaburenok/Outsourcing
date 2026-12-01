@@ -78,6 +78,10 @@ function groupNote(group: PayGroup): ReactNode {
     return <span className="pay-note">До {usn.dueLabel}</span>
   }
   if (group.key === 'nds') {
+    if (group.items[0]?.quarterlyDraft) {
+      const { payFromLabel, dueLabel } = group.items[0]
+      return <span className="pay-note">С {payFromLabel} по {dueLabel}</span>
+    }
     // Несколько платежей, среди них есть просроченный — называем сколько и с какого
     // срока просрочка (макет 894-96775), красным. Остальные случаи — один платёж или
     // все в срок — просто ближайшая дата.
@@ -113,7 +117,8 @@ export default function GroupRow({
   // Группа с пустым списком (всё уплачено, `done`) тоже может иметь key='usn' — читаем
   // первый платёж через optional chaining, иначе разбор состояния роняет строку.
   const usnProcessing = group.key === 'usn' && group.items[0]?.state === 'process'
-  // Ещё не готов, но окно оплаты известно (`payFromLabel`): сумма + подпись «Пока рано».
+  const ndsDraft = group.key === 'nds' && group.items[0]?.quarterlyDraft
+  // Ещё не готов, но окно оплаты известно (`payFromLabel`): показываем окно и сумму.
   const usnEarly = usnProcessing && !group.items[0]?.preliminary && !!group.items[0]?.payFromLabel
   // Несколько платежей в группе → счётчик уезжает под сумму справа. НДС кодирует номер
   // платежа в заголовке, поэтому его исключаем.
@@ -124,6 +129,11 @@ export default function GroupRow({
     <span className="pay-amount pay-amount--done">В расчёте</span>
   ) : group.done ? (
     <Check size={20} strokeWidth={2.25} className="pay-check" />
+  ) : ndsDraft ? (
+    <span className="pay-amount-col">
+      <span className="pay-amount">{formatMoney(group.total)}</span>
+      <span className="pay-amount-caption">В процессе</span>
+    </span>
   ) : usnProcessing && group.items[0].preliminary ? (
     <span className="pay-amount-col">
       <span className="pay-amount">{formatMoney(group.total)}</span>
@@ -132,7 +142,7 @@ export default function GroupRow({
   ) : usnEarly ? (
     <span className="pay-amount-col">
       <span className="pay-amount">{formatMoney(group.total)}</span>
-      <span className="pay-amount-caption">Пока рано</span>
+      <span className="pay-amount-caption">{group.total === 0 ? 'В процессе' : 'Пока рано'}</span>
     </span>
   ) : usnProcessing ? (
     <span className="pay-amount pay-amount--done">В процессе</span>

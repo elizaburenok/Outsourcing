@@ -10,7 +10,7 @@
 
 import { AUGUST_PAYMENTS, USN_ADVANCE, usnPayment, type AugustPayment } from '@/data/august'
 
-export type ScenarioId = 'overdue' | 'ok' | 'case2' | 'case3' | 'case2_pending' | 'case2_overdue' | 'ip' | 'ip_december' | 'onboarding' | 'onboarding_vat'
+export type ScenarioId = 'overdue' | 'ok' | 'case2' | 'case2_vat_future' | 'case3' | 'case2_pending' | 'case2_overdue' | 'ip' | 'ip_december' | 'onboarding' | 'onboarding_vat' | 'usn_correction_due' | 'usn_correction_overdue'
 
 export interface HomeScenario {
   id: ScenarioId
@@ -73,8 +73,8 @@ export const HOME_SCENARIOS: Record<ScenarioId, HomeScenario> = {
     usn: USN_PRELIMINARY,
   },
   // Кейс 2 — отдельный экран (макет 210-28862): ООО на УСН «Доходы» 6% + НДС, есть
-  // сотрудники. Свои данные берёт из `@/data/case2` (кнопка «Создать задачу», блок
-  // «Платежи» с УСН/НДС/сотрудниками, блок «Задачи»). При этом сценарии Главная рендерит
+  // сотрудники. Свои данные берёт из `@/data/case2` (блок «Платежи» с УСН/НДС/сотрудниками).
+  // При этом сценарии Главная рендерит
   // `Case2View` (см. HomePage), а не доменные карточки; `payments`/`usn` — для полноты типа.
   case2: {
     id: 'case2',
@@ -82,8 +82,11 @@ export const HOME_SCENARIOS: Record<ScenarioId, HomeScenario> = {
     payments: AUGUST_PAYMENTS,
     usn: usnPayment('mid'),
   },
+  case2_vat_future: { id: 'case2_vat_future', label: 'Будущий платёж НДС', payments: [], usn: null },
   case2_pending: { id: 'case2_pending', label: 'Ещё не рассчитаны', payments: [], usn: null },
   case2_overdue: { id: 'case2_overdue', label: 'Просрочены', payments: [], usn: null },
+  usn_correction_due: { id: 'usn_correction_due', label: 'Доплата УСН · до срока', payments: [], usn: null },
+  usn_correction_overdue: { id: 'usn_correction_overdue', label: 'Доплата УСН · просрочена', payments: [], usn: null },
   ip: { id: 'ip', label: 'ИП · октябрь', payments: [], usn: null },
   ip_december: { id: 'ip_december', label: 'ИП · декабрь', payments: [], usn: null },
   // Кейс 3 — тот же клиент, что и Кейс 2, но декабрь: пик налогового календаря (много
@@ -97,7 +100,7 @@ export const HOME_SCENARIOS: Record<ScenarioId, HomeScenario> = {
   },
 }
 
-export const SCENARIO_ORDER: ScenarioId[] = ['case2_pending', 'case2', 'case2_overdue', 'ip', 'ip_december', 'onboarding', 'onboarding_vat']
+export const SCENARIO_ORDER: ScenarioId[] = ['case2_pending', 'case2', 'case2_vat_future', 'case2_overdue', 'usn_correction_due', 'usn_correction_overdue', 'ip', 'ip_december', 'onboarding', 'onboarding_vat']
 
 /** Дефолтный сценарий — состояние, в которое возвращает кнопка сброса. */
 export const DEFAULT_SCENARIO: ScenarioId = 'case2'

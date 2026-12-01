@@ -20,7 +20,7 @@ import type { AugustPayment } from '@/data/august'
  */
 export function useCase2TotalDue(data: ObCaseData = CASE2): TotalDueContent | null {
   const { isPaid } = usePayments()
-  const open = (p: AugustPayment) => !isPaid(p.id) && p.state !== 'process'
+  const open = (p: AugustPayment) => !isPaid(p.id) && p.state !== 'process' && p.state !== 'paid'
   const content = totalDueContent({
     usn: data.taxes.filter(open),
     nds: data.nds.filter(open),
@@ -33,7 +33,7 @@ export function useCase2TotalDue(data: ObCaseData = CASE2): TotalDueContent | nu
   // учитываем и следующий предварительный расчёт (`taxesUpcoming`), который встаёт на
   // место уплаченного текущего.
   const inWork = (list: AugustPayment[]) => {
-    const active = list.filter((p) => !isPaid(p.id))
+    const active = list.filter((p) => p.state !== 'paid' && !isPaid(p.id))
     return active.length > 0 && active.every((p) => p.state === 'process')
   }
   const usnItems = data.taxesUpcoming ? [...data.taxes, data.taxesUpcoming] : data.taxes
