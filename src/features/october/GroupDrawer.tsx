@@ -198,9 +198,9 @@ export default function GroupDrawer({
         {tab === 'topay' && items.length > 0 && (
           <div className="gd__total">
             <span className="gd__total-amount">{uncalculated ? 'В расчёте' : formatMoney(total)}</span>
-            <span className="gd__total-label">
+            {!correctionItem && <span className="gd__total-label">
               {uncalculated ? 'Бухгалтер рассчитывает платежи' : notReady ? <><span className="gd__desktop-copy">Пока рано платить. Расчёт предварительный.</span><span className="gd__mobile-copy">Сумма примерная. Расчёт ещё не готов.</span></> : 'Осталось уплатить'}
-            </span>
+            </span>}
           </div>
         )}
 

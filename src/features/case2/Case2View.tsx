@@ -156,9 +156,9 @@ export default function Case2View({ data = CASE2 }: { data?: ObCaseData }) {
     <div className="av case2">
       {correctionOpen && <TaskCard
         className="case2__correction-task"
-        title={correctionPayment.state === 'overdue' ? 'Доплатите налог и пени' : 'Уплатите налог, чтобы избежать пени'}
+        title={correctionPayment.state === 'overdue' ? 'Уплатите налог как можно быстрее' : 'Уплатите налог, чтобы избежать пени'}
         description={correctionPayment.state === 'overdue'
-          ? `После уточнения расчёта осталось уплатить ${formatMoney(correctionPayment.amount)}. Срок вышел 28 октября.`
+          ? 'Просроченное 28 октября'
           : `После уточнения расчёта нужно доплатить ${formatMoney(correctionPayment.amount)} до 28 октября`}
         onClick={() => navigate(payTo(correctionPayment.id))}
       />}
