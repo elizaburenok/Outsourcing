@@ -12,7 +12,7 @@ import type { PayGroup } from '@/features/october/groups'
 import type { AugustPayment, PayState } from '@/data/august'
 import { CASE2, type ObCaseData } from '@/data/case2'
 import { MCHD_COUNT, MARKETPLACES, INTEGRATIONS, TARIFF_NAME, marketplacesText, integrationsText } from '@/data/company'
-import { getUsnCorrection } from '@/data/usnCorrection'
+import { getUsnCorrection, usnCorrectionTaskTitle } from '@/data/usnCorrection'
 import { formatMoney } from '@/lib/format'
 import { payTo } from '@/routes'
 import '@/features/august/AugustView.css'
@@ -156,7 +156,7 @@ export default function Case2View({ data = CASE2 }: { data?: ObCaseData }) {
     <div className="av case2">
       {correctionOpen && <TaskCard
         className="case2__correction-task"
-        title={correctionPayment.state === 'overdue' ? 'Уплатите налог как можно быстрее' : 'Уплатите налог, чтобы избежать пени'}
+        title={usnCorrectionTaskTitle(correctionPayment.state === 'overdue')}
         description={correctionPayment.state === 'overdue'
           ? 'Просроченное 28 октября'
           : `После уточнения расчёта нужно доплатить ${formatMoney(correctionPayment.amount)} до 28 октября`}

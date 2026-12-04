@@ -80,6 +80,10 @@ export const USN_CORRECTION_DEMOS = {
   usn_correction_overdue: demo(USN_CORRECTION_OVERDUE, 'Ноябрь'),
 } as const
 
+export function usnCorrectionTaskTitle(overdue: boolean) {
+  return overdue ? 'Уплатите налог как можно быстрее' : 'Уплатите налог, чтобы избежать пени'
+}
+
 export function getUsnCorrection(id: string) {
   if (id === original.id) return { payment: original, overdue: false, paid: true }
   if (id === USN_CORRECTION_DUE.id) return { payment: USN_CORRECTION_DUE, overdue: false, paid: false }
