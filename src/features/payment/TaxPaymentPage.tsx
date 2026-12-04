@@ -74,6 +74,7 @@ export default function TaxPaymentPage() {
   if (!payable) return null
   const vat = getVatCalculation(payable)
   const correction = getUsnCorrection(payable.id)
+  const showCalculation = payable.hasCalc && (!correction || correction.paid)
   const paid = isPaid(payable.id) || !!correction?.paid
   const amount = payable.amount
 
@@ -95,14 +96,15 @@ export default function TaxPaymentPage() {
     <PageShell
       aside={
         <NavigationBar
+          className={correction && !correction.paid ? 'tpp__correction-nav' : undefined}
           hasBackButton
           onBackClick={goHome}
           hasTextBlock
           hasRootLink
           rootLinkText="Онлайн-бухгалтерия"
           onRootLinkClick={goHome}
-          title={payable.title}
-          subtitle={payable.subtitle}
+          title={correction && !correction.paid ? correction.payment.title : payable.title}
+          subtitle={correction && !correction.paid ? undefined : payable.subtitle}
         />
       }
     >
@@ -160,7 +162,7 @@ export default function TaxPaymentPage() {
         )}
 
         <div className="tpp__navigators">
-          {payable.hasCalc && (
+          {showCalculation && (
             <NavTile
               title={vat || correction ? 'Расчёт налога' : 'Расчёт налогов'}
               description="Почему такая сумма?"
@@ -205,7 +207,7 @@ export default function TaxPaymentPage() {
         {payable.quarterlyDraft && <Button className="tpp__footer-btn" visualVariant="Primary" disabled>Платёж ещё формируется</Button>}
       </div>
 
-      {payable.hasCalc && (
+      {showCalculation && (
         <TaxCalcDrawer
           payable={payable}
           open={showCalc}

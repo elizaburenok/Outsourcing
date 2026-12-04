@@ -6,6 +6,12 @@
   padding-bottom: var(--space-18x);
 }
 
+.tpp__correction-nav .navigation-bar__title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 /* ---------- Сумма и срок ---------- */
 .tpp__header {
   display: flex;
