@@ -49,6 +49,8 @@ function groupNote(group: PayGroup): ReactNode {
   const allProcessing = group.items.length > 0 && group.items.every((p) => p.state === 'process' && !p.preliminary && !p.payFromLabel)
   if (allProcessing) return <span className="pay-note">Бухгалтер рассчитывает платежи</span>
   const overdue = group.items.filter((p) => p.state === 'overdue')
+  if (group.key === 'employees' && overdue.length > 0)
+    return <span className="pay-note pay-note--overdue">Просрочено, срок вышел {nearestDue(overdue)}</span>
   if (group.key === 'taxes') {
     if (overdue.length > 0) {
       const date = nearestDue(overdue)
@@ -91,9 +93,6 @@ function groupNote(group: PayGroup): ReactNode {
     const due = nearestDue(group.items)
     return <span className="pay-note">{due ? `До ${due}` : ''}</span>
   }
-  // Есть просрочка среди зарплатных платежей — показываем её так же, как в УСН/НДС.
-  const mix = overdueMixNote(group.items)
-  if (mix) return mix
   // «Сотрудники» — единый блок зарплатных начислений. Счётчик платежей ушёл вправо
   // (под сумму, см. GroupRow), в подписи оставляем только ближайший срок.
   const ready = group.items.filter((p) => p.state !== 'process')
