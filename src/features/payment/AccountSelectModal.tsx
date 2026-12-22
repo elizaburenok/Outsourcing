@@ -1,20 +1,29 @@
-import { useEffect, useState } from 'react'
-import { CreditCard } from 'lucide-react'
-import { Cell } from '@ds/components/Cell'
-import { CellRightAccessory } from '@ds/components/CellRightAccessory'
+import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
+import { FormCell, IconButton, Radio } from '@pluginwoman/t-ds'
+import { Cross } from '@pluginwoman/t-ds/icons/24/Stroked'
 import { Button } from '@ds/components/Button'
 import { ACCOUNTS, type Account, type AccountKind } from '@/data/accounts'
+import cardIcon from './assets/account-card.svg'
 import './AccountSelectModal.css'
 
+// Вендорные декларации t-ds используют React 19, прототип собран на React 18.
+const CloseButton = IconButton as ComponentType<
+  Omit<Parameters<typeof IconButton>[0], 'icon'> & { icon: ReactNode }
+>
+const CloseIcon = Cross as ComponentType<SVGProps<SVGSVGElement>>
+type FormCellSlots = 'children' | 'left' | 'right'
+const AccountCell = FormCell as ComponentType<
+  Omit<Parameters<typeof FormCell>[0], FormCellSlots> & Partial<Record<FormCellSlots, ReactNode>>
+>
+const AccountRadio = Radio as ComponentType<Parameters<typeof Radio>[0]>
+
 /**
- * Аватар счёта (макет 1178-16297): рублёвый счёт — кружок-флаг (триколор), карта —
- * брендовый кружок с иконкой карты. Флаг — иллюстративная графика с собственными цветами
- * (как логотип), не тема UI, поэтому его цвета заданы в CSS напрямую.
+ * Аватар счёта из макета выбора способа оплаты.
  */
 function AccountAvatar({ kind }: { kind: AccountKind }) {
   return (
     <span className={`asm-avatar asm-avatar--${kind}`} aria-hidden>
-      {kind === 'card' ? <CreditCard size={20} strokeWidth={2} /> : null}
+      {kind === 'card' && <img src={cardIcon} alt="" />}
     </span>
   )
 }
@@ -23,24 +32,30 @@ function AccountAvatar({ kind }: { kind: AccountKind }) {
  * Модалка выбора счёта списания — шаг между «Уплатить» в дровере и результатом (макет
  * 1178-16236, фрейм «Выберите счёт»). Список счетов радиокнопками: первый предвыбран,
  * можно перевыбрать другой. По «Выбрать» отдаёт выбранный счёт наверх. Собрана на DS
- * `Cell` + `CellRightAccessory[Radio]` + `Button`; шелл модалки — по образцу
+ * `FormCell` + `Radio` + `Button`; шелл модалки — по образцу
  * `PaymentResultModal`.
  */
 export default function AccountSelectModal({
   title = 'Выберите счёт',
   accounts = ACCOUNTS,
   submitLabel = 'Выбрать',
+  notice,
   onSelect,
   onClose,
 }: {
   title?: string
   accounts?: Account[]
+  notice?: { title: string; text: string; continueLabel: string }
   submitLabel?: string
   /** Вызывается по «Выбрать» с id выбранного счёта. */
   onSelect: (accountId: string) => void
   onClose: () => void
 }) {
   const [selected, setSelected] = useState(() => accounts[0]?.id ?? '')
+
+  const [noticeAccepted, setNoticeAccepted] = useState(false)
+  const showNotice = notice && !noticeAccepted
+  const heading = showNotice ? notice.title : title
 
   // Esc закрывает; блокируем прокрутку фона (как в PaymentResultModal).
   useEffect(() => {
@@ -57,67 +72,55 @@ export default function AccountSelectModal({
   return (
     <div className="asm-overlay" onClick={onClose}>
       <div
-        className="asm"
+        className={showNotice ? 'asm asm--notice' : 'asm'}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={heading}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="asm__header">
-          <h2 className="asm__title">{title}</h2>
-          <button type="button" className="asm__close" onClick={onClose} aria-label="Закрыть">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path
-                d="M18 6L6 18M6 6l12 12"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+          <h2 className="asm__title">{heading}</h2>
+          <CloseButton
+            className="asm__close"
+            variant="transparent"
+            size="s"
+            icon={<CloseIcon aria-hidden="true" />}
+            ariaLabel="Закрыть"
+            onClick={onClose}
+          />
         </div>
 
-        <div className="asm__list" role="radiogroup" aria-label={title}>
-          {accounts.map((a) => (
-            <div
-              key={a.id}
-              className="asm__row"
-              role="radio"
-              aria-checked={selected === a.id}
-              tabIndex={0}
-              onClick={() => setSelected(a.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  setSelected(a.id)
-                }
-              }}
-            >
-              <Cell
-                textScale="M"
-                verticalSpacing="compact"
-                edgePadding="off"
+        {showNotice ? <p className="asm__notice">{notice.text}</p> : <div className="asm__list" role="radiogroup" aria-label={title}>
+          {accounts.map((a, index) => (
+            <div key={a.id} onClick={() => setSelected(a.id)}>
+              <AccountCell
+                className="asm__row"
+                variant={accounts.length === 1 ? 'single' : index === 0 ? 'stack-top' : index === accounts.length - 1 ? 'stack-bottom' : 'stack-middle'}
                 title={a.title}
                 description={a.subtitle}
-                leftAccessory={<AccountAvatar kind={a.kind} />}
-                rightAccessory={
-                  <span className="asm__radio">
-                    <CellRightAccessory kind="Radio" checked={selected === a.id} />
-                  </span>
+                left={<AccountAvatar kind={a.kind} />}
+                right={
+                  <AccountRadio
+                    label={`${a.title}, ${a.subtitle}`}
+                    isSelected={selected === a.id}
+                    onChange={() => setSelected(a.id)}
+                  />
                 }
               />
             </div>
           ))}
-        </div>
+        </div>}
 
         <div className="asm__footer">
           <Button
             className="asm__btn"
             visualVariant="Primary"
-            onClick={() => selected && onSelect(selected)}
+            onClick={() => {
+              if (showNotice) setNoticeAccepted(true)
+              else if (selected) onSelect(selected)
+            }}
           >
-            {submitLabel}
+            {showNotice ? notice.continueLabel : submitLabel}
           </Button>
         </div>
       </div>

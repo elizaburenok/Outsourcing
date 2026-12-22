@@ -54,7 +54,7 @@ export default function HomePage() {
       }
       rightRail={isOb && !isOnboarding && totalDue ? <TotalDueWidget content={totalDue} /> : undefined}
     >
-      {isOnboarding ? <OnboardingDemo key={scenario} withVat={scenario === 'onboarding_vat'} page={onboardingPage} onPageChange={setOnboardingPage} /> : isOb ? <Case2View key={scenario} data={caseData} /> : <HomeCardsView />}
+      {isOnboarding ? <OnboardingDemo key={scenario} withVat={scenario === 'onboarding_vat'} page={onboardingPage} onPageChange={setOnboardingPage} /> : isOb ? <Case2View key={scenario} data={caseData} employeeList={scenario === 'case2'} /> : <HomeCardsView />}
     </PageShell>
   )
 }

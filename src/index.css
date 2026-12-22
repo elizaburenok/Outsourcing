@@ -16,6 +16,11 @@ body,
   height: 100%;
 }
 
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 body {
   margin: 0;
   background: var(--color-page-secondary);
@@ -46,4 +51,12 @@ a {
 button {
   font-family: inherit;
   cursor: pointer;
+}
+
+/* @ds Drawer — сама панель, а в t-ds класс .drawer обозначает оболочку.
+   Сохраняем раскладку и клики панели внутри её собственного оверлея. */
+.drawer-overlay > .drawer {
+  position: relative;
+  inset: auto;
+  pointer-events: auto;
 }

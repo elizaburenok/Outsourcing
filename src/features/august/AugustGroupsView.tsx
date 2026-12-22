@@ -12,7 +12,7 @@ import SectionCard from '@/features/october/SectionCard'
 import { countWaiting } from '@/data/reports'
 import {
   AUGUST_PAYMENTS,
-  pluralPayments,
+  overduePaymentsLabel,
   usnPayment,
   type AugustPayment,
   type Snapshot,
@@ -72,7 +72,7 @@ export default function AugustGroupsView() {
   const drawerProps = openGroup && {
     title:
       openGroup.key === 'overdue'
-        ? `${pluralPayments(openGroup.items.length)} просрочено`
+        ? overduePaymentsLabel(openGroup.items.length)
         : openGroup.title,
     items: openGroup.items,
   }

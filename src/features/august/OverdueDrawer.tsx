@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { DrawerHeader } from '@ds/components/Drawer'
 import { formatMoney } from '@/lib/format'
 import { payTo } from '@/routes'
-import { pluralPayments, type AugustPayment } from '@/data/august'
+import { overduePaymentsLabel, type AugustPayment } from '@/data/august'
 import PaymentRow from './PaymentRow'
 import './OverdueDrawer.css'
 
@@ -47,7 +47,7 @@ export default function OverdueDrawer({
         aria-label="Просроченные платежи"
         onClick={(e) => e.stopPropagation()}
       >
-        <DrawerHeader onClose={onClose}>{pluralPayments(items.length)} просрочено</DrawerHeader>
+        <DrawerHeader onClose={onClose}>{overduePaymentsLabel(items.length)}</DrawerHeader>
 
         <div className="od__body">
           <p className="od__note">Уплатите как можно скорее — начисляются пени</p>

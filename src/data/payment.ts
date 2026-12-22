@@ -8,7 +8,7 @@
  * к сумме аванса на Главной — 104 900 ₽. Данные номинальные, для показа.
  */
 
-import { AUGUST_PAYMENTS, USN_ADVANCE, type AugustPayment, type PayCategory } from './august'
+import { AUGUST_PAYMENTS, USN_ADVANCE, type AugustPayment, type PayCategory, type EmployeePaymentKind, type PayState } from './august'
 import { OCTOBER_PAYMENTS } from './october'
 import { CASE2_PAYABLES } from './case2'
 import { CASE3_PAYABLES } from './case3'
@@ -48,6 +48,15 @@ const CATEGORY_PAID_TITLE: Record<PayCategory, string> = {
   ipextra: 'Дополнительный взнос ИП уплачен!',
 }
 
+const EMPLOYEE_PAYMENT: Record<EmployeePaymentKind, { title: string; paidTitle: string }> = {
+  salary: { title: 'Зарплата', paidTitle: 'Зарплата выплачена!' },
+  advance: { title: 'Аванс', paidTitle: 'Аванс выплачен!' },
+  'one-off': { title: 'Разовая выплата', paidTitle: 'Разовая выплата выполнена!' },
+  vacation: { title: 'Отпускные', paidTitle: 'Отпускные выплачены!' },
+  'sick-leave': { title: 'Больничные', paidTitle: 'Больничные выплачены!' },
+  termination: { title: 'Расчёт при увольнении', paidTitle: 'Расчёт при увольнении выплачен!' },
+}
+
 export type Payable = {
   id: string
   category: PayCategory
@@ -60,6 +69,8 @@ export type Payable = {
   /** Заголовок модалки «Успех» после уплаты. */
   paidTitle: string
   amount: number
+  state: PayState
+  employeePayment?: AugustPayment['employeePayment']
   vatRate?: 5 | 7 | 22
   quarterlyDraft?: boolean
   payFromLabel?: string
@@ -77,15 +88,21 @@ function toPayable(
   subtitle: string,
   title: string = CATEGORY_TITLE[p.category],
 ): Payable {
-  const requisites = p.viaEnp ? 'Единый налоговый счёт' : 'СФР — отдельной платёжкой'
+  const employeePayment = 'employeePayment' in p ? p.employeePayment : undefined
+  const employeeContent = employeePayment ? EMPLOYEE_PAYMENT[employeePayment.kind] : undefined
+  const requisites = p.category === 'salary'
+    ? employeePayment?.recipient ?? 'Сотрудник'
+    : p.viaEnp ? 'Единый налоговый счёт' : 'СФР — отдельной платёжкой'
   return {
     id: p.id,
     category: p.category,
-    title: p.id.startsWith('ip-') && p.category === 'salary' ? 'Зарплата' : title,
+    title: employeeContent?.title ?? (p.id.startsWith('ip-') && p.category === 'salary' ? 'Зарплата' : title),
     subtitle,
     fullTitle: p.title,
-    paidTitle: p.id.startsWith('ip-') && p.category === 'salary' ? 'Зарплата выплачена!' : CATEGORY_PAID_TITLE[p.category],
+    paidTitle: employeeContent?.paidTitle ?? (p.id.startsWith('ip-') && p.category === 'salary' ? 'Зарплата выплачена!' : CATEGORY_PAID_TITLE[p.category]),
     amount: p.amount,
+    state: 'state' in p ? p.state : 'due',
+    employeePayment,
     vatRate: 'vatRate' in p ? p.vatRate : undefined,
     quarterlyDraft: 'quarterlyDraft' in p ? p.quarterlyDraft : undefined,
     payFromLabel: 'payFromLabel' in p ? p.payFromLabel : undefined,

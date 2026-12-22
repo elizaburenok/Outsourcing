@@ -1,0 +1,18 @@
+import React from 'react';
+import type { DsIconSvgProps } from '../types';
+export declare const Checkmark: React.FC<DsIconSvgProps>;
+export declare const ChevronDown: React.FC<DsIconSvgProps>;
+export declare const ChevronLeft: React.FC<DsIconSvgProps>;
+export declare const ChevronRight: React.FC<DsIconSvgProps>;
+export declare const ChevronUp: React.FC<DsIconSvgProps>;
+export declare const Circle: React.FC<DsIconSvgProps>;
+export declare const Cross: React.FC<DsIconSvgProps>;
+export declare const Eye: React.FC<DsIconSvgProps>;
+export declare const EyeClosed: React.FC<DsIconSvgProps>;
+export declare const Filters: React.FC<DsIconSvgProps>;
+export declare const GenderFemale: React.FC<DsIconSvgProps>;
+export declare const GenderMale: React.FC<DsIconSvgProps>;
+export declare const LayerOnLayerRectangleVertical: React.FC<DsIconSvgProps>;
+export declare const Minus: React.FC<DsIconSvgProps>;
+export declare const Plus: React.FC<DsIconSvgProps>;
+export declare const Signature: React.FC<DsIconSvgProps>;

@@ -19,19 +19,27 @@
 export type PayState = 'paid' | 'due' | 'overdue' | 'process'
 export type PayCategory = 'ndfl' | 'travma' | 'salary' | 'vznos' | 'usn' | 'nds' | 'property' | 'transport' | 'ipfixed' | 'ipextra'
 
+export type EmployeePaymentKind = 'salary' | 'advance' | 'one-off' | 'vacation' | 'sick-leave' | 'termination'
+
 export type AugustPayment = {
   id: string
   title: string
   category: PayCategory
   amount: number
+  /** Выплата человеку: подтверждается отдельно от налогов и взносов. */
+  employeePayment?: {
+    kind: EmployeePaymentKind
+    recipient: string
+  }
   /** Специальная ставка НДС для платежей на УСН. */
   vatRate?: 5 | 7 | 22
   /** Предварительный единый платёж НДС за квартал, ещё без сформированных долей. */
   quarterlyDraft?: boolean
-  /** false → отдельной платёжкой в СФР, мимо ЕНП (травматизм). */
+  /** true → ЕНП; false → отдельный платёж (СФР или выплата сотруднику). */
   viaEnp: boolean
   state: PayState
   /** Срок уплаты (для due/overdue), напр. «до 28 августа» / «15 августа». */
+  dueDate?: string
   dueLabel?: string
   /** Когда оплачено (для paid). */
   paidLabel?: string
@@ -239,4 +247,10 @@ export function pluralPayments(n: number): string {
     else if (mod10 >= 2 && mod10 <= 4) word = 'платежа'
   }
   return `${n} ${word}`
+}
+
+/** Согласование статуса со счётчиком: «1 платёж просрочен», «2 платежа просрочено». */
+export function overduePaymentsLabel(n: number): string {
+  const singular = n % 10 === 1 && n % 100 !== 11
+  return `${pluralPayments(n)} ${singular ? 'просрочен' : 'просрочено'}`
 }

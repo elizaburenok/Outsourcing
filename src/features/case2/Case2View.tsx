@@ -8,6 +8,7 @@ import { EmblemTIcon, PenIcon, IntegrationIcon, RequisitesTIcon } from '@ds/comp
 import Card from '@/components/ui/Card'
 import GroupRow from '@/features/october/GroupRow'
 import GroupDrawer from '@/features/october/GroupDrawer'
+import { isCurrentPayment } from '@/features/payments/paymentPolicy'
 import type { PayGroup } from '@/features/october/groups'
 import type { AugustPayment, PayState } from '@/data/august'
 import { CASE2, type ObCaseData } from '@/data/case2'
@@ -34,29 +35,26 @@ function splitTotals(list: AugustPayment[]): { total: number } {
  * КЕЙС 2 (макет 210-28862) — ООО на УСН «Доходы» 6% + НДС, есть сотрудники, «сегодня» —
  * октябрь 2026. У клиента одновременно готовые к уплате платежи и задолженность. Главная:
  *  - в сценарии доплаты сверху задача с прямым переходом к платежу;
- *  - блок «Платежи» — три группы-домена: «Налоги и взносы» (аванс по УСН),
- *    «НДС: III квартал» (текущий квартал), «Сотрудники» (НДФЛ и взносы, в т.ч.
- *    просроченные за август). Если в группе один платёж — строка называет его конкретно
- *    и ведёт сразу на страницу уплаты; если несколько — заголовок общий, а клик открывает
- *    дровер раздела со списком к уплате (см. `GroupDrawer`);
+ *  - три группы: «Налоги и взносы», отдельный «НДС» и «Сотрудники»
+ *    с выплатами людям, НДФЛ, страховыми взносами и травматизмом. Клик открывает все платежи группы в дровере;
  *  - список сущностей снизу — как на остальных экранах.
  * Данные — из `@/data/case2` (самодостаточно, не трогают `AUGUST_PAYMENTS`).
  */
-export default function Case2View({ data = CASE2 }: { data?: ObCaseData }) {
+export default function Case2View({ data = CASE2, employeeList = false }: { data?: ObCaseData; employeeList?: boolean }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { isPaid, paidOrder } = usePayments()
   const isIp = data.taxpayer === 'ip'
-  const taxKey = isIp ? 'taxes' : 'usn'
-  const taxTitle = isIp ? 'Налоги' : 'Налог по УСН'
+  const hasOtherTaxes = data.taxes.some((p) => p.category !== 'usn')
+  const taxKey = isIp || hasOtherTaxes ? 'taxes' : 'usn'
+  const taxTitle = isIp ? 'Налоги' : hasOtherTaxes ? 'Налоги и взносы' : 'Налог по УСН'
   const [openGroup, setOpenGroup] = useState<PayGroup | null>(null)
   const showUsnDone = searchParams.has('usnDone')
   const correctionPayment = data.taxes.find((p) => getUsnCorrection(p.id) && p.id !== 'usn-correction-original')
   const correctionOpen = correctionPayment && correctionPayment.state !== 'paid' && !isPaid(correctionPayment.id)
 
   // Ячейки блока «Платежи»: Налоги и взносы → НДС → Сотрудники.
-  // «Налоги и взносы» — общий домен собственных налогов ООО (УСН, имущественные и т.д.).
-  // Сейчас в нём только готовый к уплате налог по УСН за III квартал.
+  // НДФЛ, страховые взносы и травматизм входят в сотрудников.
   // Когда все налоги домена уплачены, строка не пропадает, а остаётся со статусом
   // «Оплачено» (как «Сотрудники») — клик по ней открывает дровер с вкладкой «Выполнено».
   const taxesOpen = byUrgency(data.taxes.filter((p) => p.state !== 'paid' && !isPaid(p.id)))
@@ -82,9 +80,8 @@ export default function Case2View({ data = CASE2 }: { data?: ObCaseData }) {
           }
         : { key: taxKey, title: taxTitle, items: [], total: 0, payable: false, done: true }
 
-  // НДС — только текущий (III) квартал: 1-й платёж к уплате, 2-й и 3-й по графику.
-  // На карточке показываем сумму того, что уже пора платить (`due`), в дровере — весь квартал.
-  const ndsOpen = byUrgency(data.nds.filter((p) => p.state !== 'paid' && !isPaid(p.id)))
+  // Будущие доли не входят в текущие платежи ни на карточке, ни в дровере.
+  const ndsOpen = byUrgency(data.nds.filter((p) => isCurrentPayment(p) && !isPaid(p.id)))
   const ndsDue = ndsOpen.filter((p) => p.state !== 'process')
 
   const employeesOpen = byUrgency(data.employees.filter((p) => p.state !== 'paid' && !isPaid(p.id)))
@@ -144,6 +141,7 @@ export default function Case2View({ data = CASE2 }: { data?: ObCaseData }) {
   const activeGroup = showUsnDone ? taxesGroup : openGroup
   const drawerProps = activeGroup && {
     title: activeGroup.title,
+    employeeList: employeeList && activeGroup.key === 'employees',
     items: showUsnDone ? [] : activeGroup.items,
     doneItems: doneOf(domainSource[activeGroup.key] ?? []),
   }

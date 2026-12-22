@@ -42,11 +42,9 @@
 }
 
 .asm__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4x);
-  padding: var(--space-7-5x) var(--space-10x) var(--space-5x);
+  position: relative;
+  padding: var(--space-7-5x) calc(var(--space-3x) + var(--space-10x) + var(--space-4x)) var(--space-5x) var(--space-5x);
+  text-align: left;
 }
 
 .asm__title {
@@ -56,82 +54,67 @@
   color: var(--color-primitive-primary);
 }
 
-.asm__close {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-6x);
-  height: var(--space-6x);
-  margin-top: calc(-1 * var(--space-1x));
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-2-5x);
-  color: var(--color-primitive-primary);
-  cursor: pointer;
+.asm--notice .asm__header {
+  padding-inline-end: calc(var(--space-5x) + 2 * var(--space-10x));
 }
 
-.asm__close:hover {
-  background: var(--color-bg-neutral-3);
+.asm .asm__close {
+  position: absolute;
+  inset-block-start: var(--space-3x);
+  inset-inline-end: var(--space-3x);
+  color: var(--color-primitive-primary);
+}
+
+.asm__notice {
+  margin: 0 var(--space-5x);
+  text-align: left;
+  font-size: var(--font-size-m);
+  line-height: var(--line-height-m);
 }
 
 .asm__list {
   margin: 0 var(--space-5x);
-  padding: var(--space-2x);
-  border-radius: var(--radius-4x);
-  background: var(--color-container-transparent-1);
 }
 
-/* Строку не подсвечиваем: единственный индикатор выбора — радио справа. */
-.asm__row {
-  position: relative;
+.asm__list .asm__row {
+  --form-cell-gap-right: var(--space-4x);
+  --form-cell-padding-y: var(--space-4x);
   cursor: pointer;
-  outline: none;
-  border-radius: var(--radius-3x);
-  padding: 0 var(--space-3x);
 }
 
-/* Разделитель между строками — под текстом, начинается после аватара; крайние не задевает. */
-.asm__row + .asm__row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: calc(var(--space-3x) + var(--space-10x) + var(--space-4x));
-  right: var(--space-3x);
-  height: 1px;
-  background: var(--color-primitive-neutral-2);
+.asm__row.form-cell .form-cell__main::before {
+  content: none;
 }
 
-/* Радио — только индикатор выбора; клик обрабатывает вся строка (role="radio"),
-   поэтому кнопку внутри выключаем из событий/фокуса, чтобы не было лишнего фокуса. */
-.asm__radio button {
-  pointer-events: none;
+.asm__row .form-cell__control {
+  min-height: var(--space-10x);
 }
 
-/* Аватар счёта — кружок 40×40. Банковский счёт — флаг-триколор (белый / синий / красный),
-   карта — брендовый кружок с иконкой карты. */
+.asm__row .radio:not(.is-selected):not(:hover)::before {
+  border: none;
+  background: url('./assets/account-radio.svg') center no-repeat;
+}
+
 .asm-avatar {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--space-10x);
-  height: var(--space-10x);
-  border-radius: 50%;
-  overflow: hidden;
+  width: var(--space-8x);
+  height: var(--space-8x);
+  mask: url('./assets/account-avatar-mask.svg') center no-repeat;
 }
 
 .asm-avatar--bank {
   background: linear-gradient(
-    #ffffff 0 33.33%,
-    #0039a6 33.33% 66.66%,
-    #d52b1e 66.66% 100%
+    #fafafa 0 33.33%,
+    #003bde 33.33% 66.66%,
+    #ff4949 66.66% 100%
   );
 }
 
 .asm-avatar--card {
-  background: var(--color-bg-brand-2);
-  color: var(--color-primitive-brand);
+  background: var(--color-category-amethyst);
 }
 
 .asm__footer {

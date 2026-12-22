@@ -9,9 +9,10 @@ import PageShell from '@/components/PageShell/PageShell'
 import Card from '@/components/ui/Card'
 import { ROUTES } from '@/routes'
 import { formatMoney } from '@/lib/format'
-import { getPayableById } from '@/data/payment'
+import { getCalcBreakdown, getPayableById } from '@/data/payment'
 import { getVatCalculation } from '@/data/vat'
 import { getUsnCorrection, estimatedPenalty } from '@/data/usnCorrection'
+import { useScenario } from '@/state/ScenarioProvider'
 import { usePayments } from '@/state/PaymentsProvider'
 import TaxCalcDrawer from './TaxCalcDrawer'
 import PaymentResultModal from './PaymentResultModal'
@@ -53,7 +54,9 @@ export default function TaxPaymentPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { markPaid, isPaid } = usePayments()
+  const { scenario } = useScenario()
   const payable = getPayableById(id)
+  const payoutUnavailable = scenario === 'case2' && payable?.category === 'salary'
 
   const [showCalc, setShowCalc] = useState(() => new URLSearchParams(window.location.search).has('usnPeriod'))
   const [showResult, setShowResult] = useState(false)
@@ -74,8 +77,10 @@ export default function TaxPaymentPage() {
   if (!payable) return null
   const vat = getVatCalculation(payable)
   const correction = getUsnCorrection(payable.id)
-  const showCalculation = payable.hasCalc && (!correction || correction.paid)
+  const showCalculation = payable.hasCalc && !!(vat || correction || getCalcBreakdown(payable)) && (!correction || correction.paid)
   const paid = isPaid(payable.id) || !!correction?.paid
+  const isEmployeePayment = !!payable.employeePayment
+  const overdue = !paid && (payable.state === 'overdue' || !!correction?.overdue || vat?.penalty !== undefined)
   const amount = payable.amount
 
   function goHome() {
@@ -83,6 +88,7 @@ export default function TaxPaymentPage() {
   }
 
   function pay() {
+    if (!payable || payoutUnavailable || paid || payable.state === 'process') return
     markPaid(payable!.id)
     setShowResult(true)
   }
@@ -111,12 +117,12 @@ export default function TaxPaymentPage() {
       <div className="tpp">
         <header className="tpp__header">
           <p className="tpp__amount">{formatMoney(amount)}</p>
-          {payable.quarterlyDraft ? <p className="tpp__due">Октябрь–ноябрь</p> : payable.dueLabel && <p className={`tpp__due${correction?.overdue && !paid ? ' tpp__due--overdue' : ''}`}>{correction && paid ? `Уплачено ${correction.payment.paidLabel ?? 'сегодня'}` : correction?.overdue ? `Просроченное ${payable.dueLabel}` : vat && paid ? 'Уплачено' : vat?.penalty ? `Срок уплаты истёк ${payable.dueLabel}` : `До ${payable.dueLabel}`}</p>}
+          {payable.quarterlyDraft ? <p className="tpp__due">Октябрь–ноябрь</p> : payable.dueLabel && <p className={`tpp__due${overdue ? ' tpp__due--overdue' : ''}`}>{paid ? isEmployeePayment ? 'Выплачено' : `Уплачено${correction ? ` ${correction.payment.paidLabel ?? 'сегодня'}` : ''}` : overdue ? `Просрочено ${payable.dueLabel}` : `До ${payable.dueLabel}`}</p>}
         </header>
 
         {correction?.overdue && !paid && <p className="tpp__overdue-note">Срок уплаты вышел — налоговая может начислить пени</p>}
 
-        {!vat && !correction && <HeaderButton
+        {!vat && !correction && !isEmployeePayment && <HeaderButton
           className="tpp__change-amount-btn"
           visualVariant="Secondary"
           icon={<Pencil size={20} strokeWidth={1.75} />}
@@ -124,6 +130,10 @@ export default function TaxPaymentPage() {
         >
           Изменить сумму
         </HeaderButton>}
+
+        {isEmployeePayment && <p className="tpp__overdue-note">
+          {payoutUnavailable ? 'Выплата здесь недоступна' : 'Проверьте получателя и сумму. Эта выплата подтверждается отдельно от налогов и взносов.'}
+        </p>}
 
         {correction && <div className="tpp__vat-summary">
           <div className="tpp__vat-copy">
@@ -171,14 +181,14 @@ export default function TaxPaymentPage() {
             />
           )}
           <NavTile
-            title="Реквизиты получателя"
+            title={isEmployeePayment ? 'Получатель выплаты' : 'Реквизиты получателя'}
             description={payable.requisites}
             icon={<ClipboardList size={22} strokeWidth={1.75} />}
             onClick={() => setToast('Реквизиты скопированы')}
           />
         </div>
 
-        {!payable.quarterlyDraft && !paid && <button
+        {!payable.quarterlyDraft && !paid && !payoutUnavailable && <button
           type="button"
           className="tpp__account"
           onClick={() => setToast('Выбор счёта недоступен в прототипе')}
@@ -192,16 +202,16 @@ export default function TaxPaymentPage() {
       </div>
 
       <div className="tpp__footer">
-        {!payable.quarterlyDraft && !paid && <>
+        {!payable.quarterlyDraft && !paid && !payoutUnavailable && <>
         <Button
           className="tpp__footer-btn"
           visualVariant="Secondary"
-          onClick={vat || correction ? markAlreadyPaid : () => setToast('Отметить сданным появится позже')}
+          onClick={markAlreadyPaid}
         >
-          {vat || correction ? 'Уже уплачено' : 'Уже сдано'}
+          {isEmployeePayment ? 'Уже выплачено' : 'Уже уплачено'}
         </Button>
-        <Button className="tpp__footer-btn" visualVariant="Primary" onClick={pay} disabled={paid}>
-          Уплатить
+        <Button className="tpp__footer-btn" visualVariant="Primary" onClick={pay} disabled={paid || payable.state === 'process'}>
+          {payable.state === 'process' ? 'Пока рано платить' : isEmployeePayment ? 'Выплатить' : 'Уплатить'}
         </Button>
         </>}
         {payable.quarterlyDraft && <Button className="tpp__footer-btn" visualVariant="Primary" disabled>Платёж ещё формируется</Button>}
@@ -217,7 +227,7 @@ export default function TaxPaymentPage() {
 
       {showResult && (
         <PaymentResultModal title={correction ? 'Доплата по УСН уплачена!' : payable.paidTitle} onDone={goHome}>
-          <p>Отправили платёж {formatMoney(amount)}.</p>
+          <p>{isEmployeePayment ? `Отправили выплату ${formatMoney(amount)}. Получатель — ${payable.requisites}` : `Отправили платёж ${formatMoney(amount)}.`}</p>
           <p>Информация по платежу появится в ленте событий в течение 5 минут.</p>
         </PaymentResultModal>
       )}

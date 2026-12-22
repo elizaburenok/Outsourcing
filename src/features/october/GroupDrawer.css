@@ -5,6 +5,10 @@
   width: 480px;
 }
 
+.gd__panel > .gd__footer {
+  border-top: none;
+}
+
 .gd__body {
   flex: 1;
   overflow-y: auto;
@@ -31,7 +35,20 @@
    вне скролла списка (макет 1112-12994). flex-shrink:0 — не схлопываются на длинном списке. */
 .gd__tabs {
   flex-shrink: 0;
-  padding: var(--space-8x) var(--space-5x);
+  padding: var(--space-8x) var(--space-5x) var(--space-6x);
+}
+
+.gd__filters {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2x);
+  overflow-x: auto;
+  padding: 0 var(--space-5x) var(--space-8x);
+}
+
+.gd__filters > button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .gd__total {
@@ -70,22 +87,6 @@
   margin: var(--space-2x) 0;
 }
 
-/* «Не входит в расчёты» — самостоятельная группа под списком к уплате.
-   Внутренний отступ 24px между подписью и строками (макет 949-17180). */
-.gd__upcoming {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6x);
-  margin-top: var(--space-2x);
-}
-
-.gd__upcoming-label {
-  font-size: var(--font-size-s);
-  line-height: var(--line-height-s);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-primitive-secondary);
-}
-
 .gd__row .pay-row-btn {
   transition: opacity 0.12s ease;
 }
@@ -95,7 +96,6 @@
 }
 
 .gd__tab-mobile { display: none; }
-.gd__mobile-copy { display: none; }
 
 @media (max-width: 600px) {
   .drawer.gd__panel {
@@ -121,11 +121,8 @@
     color: var(--color-primitive-primary);
   }
 
-  .gd__tabs { padding: var(--space-8x) var(--space-5x); }
   .gd__body { padding: 0 var(--space-5x) var(--space-6x); }
   .gd__list { gap: var(--space-6x); }
   .gd__tab-desktop { display: none; }
   .gd__tab-mobile { display: inline; }
-  .gd__desktop-copy { display: none; }
-  .gd__mobile-copy { display: inline; }
 }
