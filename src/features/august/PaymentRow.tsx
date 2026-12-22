@@ -61,7 +61,7 @@ export function paymentNote(p: AugustPayment) {
     return <span className="pay-note">{note}</span>
   }
   if (p.state === 'overdue')
-    return <span className="pay-note pay-note--overdue">Просрочено, срок вышел {p.dueLabel}</span>
+    return <span className="pay-note pay-note--overdue">Просрочено {p.dueLabel}</span>
   return (
     <span className="pay-note">
       До {p.dueLabel}

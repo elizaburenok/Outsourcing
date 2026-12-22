@@ -78,7 +78,7 @@ export const HOME_SCENARIOS: Record<ScenarioId, HomeScenario> = {
   // `Case2View` (см. HomePage), а не доменные карточки; `payments`/`usn` — для полноты типа.
   case2: {
     id: 'case2',
-    label: 'Готовы к уплате',
+    label: 'Готовые платежи · общий список',
     payments: AUGUST_PAYMENTS,
     usn: usnPayment('mid'),
   },

@@ -1,0 +1,17 @@
+import React from 'react';
+import type { DsIconSvgProps } from '../types';
+export declare const FileCsv: React.FC<DsIconSvgProps>;
+export declare const FileDoc: React.FC<DsIconSvgProps>;
+export declare const FileExe: React.FC<DsIconSvgProps>;
+export declare const FileHtml: React.FC<DsIconSvgProps>;
+export declare const FileImage: React.FC<DsIconSvgProps>;
+export declare const FileJson: React.FC<DsIconSvgProps>;
+export declare const FileListShortReverse: React.FC<DsIconSvgProps>;
+export declare const FilePdf: React.FC<DsIconSvgProps>;
+export declare const FilePlay: React.FC<DsIconSvgProps>;
+export declare const FileSpeaker: React.FC<DsIconSvgProps>;
+export declare const FileTxt: React.FC<DsIconSvgProps>;
+export declare const FileXls: React.FC<DsIconSvgProps>;
+export declare const FileXml: React.FC<DsIconSvgProps>;
+export declare const FileZip: React.FC<DsIconSvgProps>;
+export declare const Sbp: React.FC<DsIconSvgProps>;

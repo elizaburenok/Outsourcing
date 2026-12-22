@@ -43,7 +43,12 @@ const futureVatDemo: ObCaseData = {
 
 export const PAYMENT_DEMOS = {
   case2_pending: paymentDemo('process'),
-  case2: dueDemo,
+  // «Готовые платежи» содержит и просрочку, и будущие доли НДС: конвертация
+  // всех состояний в due скрыла бы эти варианты и разрешила бы платить раньше срока.
+  case2: {
+    ...CASE2,
+    employees: [...CASE2.employees].sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')),
+  },
   case2_vat_future: futureVatDemo,
   case2_overdue: paymentDemo('overdue'),
   ...USN_CORRECTION_DEMOS,

@@ -9,27 +9,28 @@
  * есть сотрудники. У клиента одновременно
  * есть готовые к уплате платежи и накопившаяся задолженность.
  *
- * Раскладка по трём группам (по 425-ФЗ, налоговый календарь 2026, правило 28-го числа):
- *  - «Налоги и взносы» — общий домен собственных налогов ООО. Сейчас в нём — налог по УСН
- *    за III квартал (квартал закрыт 30 сентября → сумма посчитана, срок 28 октября). Сюда же
- *    по смыслу ложатся имущественные налоги (налог на имущество, транспортный, земельный),
- *    туристический налог, а также налоги других режимов (ОСНО, ЕСХН) — см. отчёт в переписке.
- *  - «НДС» — платится тремя равными долями по 28-е число трёх месяцев после квартала.
- *    Показываем только ближайший платёж текущего квартала (III): 1-й платёж, 28 октября.
- *  - «Сотрудники» — зарплатные налоги и взносы. Сейчас: НДФЛ за сотрудников
- *    (23 сентября — 22 октября, срок 28 октября) и страховые взносы за сентябрь
- *    (28 октября), плюс задолженность — страховые взносы за август (срок был 28 сентября).
- * Сумма первого платежа по НДС и квартальный расчёт взяты из макета Figma.
+ * Три группы с полным набором примеров и разными статусами:
+ *  - «Налог по УСН»: задолженность за полугодие и готовый платёж за III квартал.
+ *  - «НДС»: задолженность за прошлый квартал и готовая доля текущего квартала.
+ *  - «Сотрудники»: выплаты людям, НДФЛ, страховые взносы и травматизм в отдельных табах.
+ * Суммы и сроки номинальные, для демонстрации интерфейса.
  */
 
 import type { AugustPayment } from '@/data/august'
 
 /**
- * «Налоги и взносы» — собственные налоги ООО (не за сотрудников). Сейчас здесь только
- * налог по УСН за III квартал (квартал закрыт → сумма посчитана, срок 28 октября). У ООО
- * нет фиксированных взносов «за себя» — это обязательство ИП, поэтому их тут нет.
+ * Платежи по УСН. НДФЛ, страховые взносы и травматизм — в группе сотрудников.
  */
 export const CASE2_TAXES: AugustPayment[] = [
+  {
+    id: 'c2-usn-q2',
+    title: 'Налог по УСН за полугодие',
+    category: 'usn',
+    amount: 18400,
+    viaEnp: true,
+    state: 'overdue',
+    dueLabel: '28 июля',
+  },
   {
     id: 'c2-usn-q3',
     title: 'Налог по УСН за III квартал',
@@ -42,11 +43,20 @@ export const CASE2_TAXES: AugustPayment[] = [
 ]
 
 /**
- * НДС за III квартал (текущий). Квартальный НДС платится тремя равными долями, но на
- * Главной показываем только ближайший платёж к уплате — 1-й платёж, срок 28 октября.
- * Будущие доли (28 ноября / 28 декабря) в группе не показываем, прошлые кварталы — тоже.
+ * Долг за прошлый квартал и все три платежа текущего: ближайший готов к уплате,
+ * следующие два храним в модели, но не показываем в списке текущих платежей.
  */
 export const CASE2_NDS: AugustPayment[] = [
+  {
+    id: 'c2-nds-q2-3',
+    title: '3-й платёж за II квартал',
+    category: 'nds',
+    amount: 32000,
+    vatRate: 5,
+    viaEnp: true,
+    state: 'overdue',
+    dueLabel: '28 сентября',
+  },
   {
     id: 'c2-nds-q3-1',
     title: '1-й платёж за III квартал',
@@ -57,58 +67,143 @@ export const CASE2_NDS: AugustPayment[] = [
     state: 'due',
     dueLabel: '28 октября',
   },
+  {
+    id: 'c2-nds-q3-2',
+    title: '2-й платёж за III квартал',
+    category: 'nds',
+    amount: 163099,
+    vatRate: 5,
+    viaEnp: true,
+    state: 'process',
+    payFromLabel: '1 ноября',
+    dueLabel: '30 ноября',
+  },
+  {
+    id: 'c2-nds-q3-3',
+    title: '3-й платёж за III квартал',
+    category: 'nds',
+    amount: 163099,
+    vatRate: 5,
+    viaEnp: true,
+    state: 'process',
+    payFromLabel: '1 декабря',
+    dueLabel: '28 декабря',
+  },
 ]
 
+const dayMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+function deadline(dueDate: string) {
+  return { dueDate, dueLabel: dayMonth.format(new Date(dueDate)) }
+}
+
 /**
- * Платежи за сотрудников — полный ритм месяца: выплаты самим сотрудникам (зарплата за
- * сентябрь, аванс за октябрь) и обязательства в бюджет (НДФЛ, страховые взносы). Первой
- * идёт задолженность — просроченные страховые взносы за август (срок был 28 сентября).
+ * Выплаты сотрудникам, НДФЛ, страховые взносы и травматизм.
  */
 export const CASE2_EMPLOYEES: AugustPayment[] = [
   {
     id: 'c2-vznos-aug',
-    title: 'Страховые взносы сотрудников за август',
+    title: 'Страховые взносы за сотрудников за август',
     category: 'vznos',
     amount: 6000,
     viaEnp: true,
     state: 'overdue',
-    dueLabel: '28 сентября',
+    ...deadline('2026-09-28'),
+  },
+  {
+    id: 'c2-vznos-sep',
+    title: 'Страховые взносы за сотрудников за сентябрь',
+    category: 'vznos',
+    amount: 6000,
+    viaEnp: true,
+    state: 'due',
+    ...deadline('2026-10-28'),
+  },
+  {
+    id: 'c2-ndfl-sep',
+    title: 'НДФЛ за 23–30 сентября',
+    category: 'ndfl',
+    amount: 3900,
+    viaEnp: true,
+    state: 'overdue',
+    ...deadline('2026-10-05'),
   },
   {
     id: 'c2-salary-sep',
     title: 'Зарплата за сентябрь',
     category: 'salary',
     amount: 42000,
-    viaEnp: true,
-    state: 'due',
-    dueLabel: '10 октября',
+    employeePayment: { kind: 'salary', recipient: 'Носковец О.Н.' },
+    viaEnp: false,
+    state: 'overdue',
+    ...deadline('2026-10-10'),
   },
   {
-    id: 'c2-ndfl-oct',
-    title: 'НДФЛ за сотрудников с 23 сентября — 22 октября',
-    category: 'ndfl',
-    amount: 6828,
-    viaEnp: true,
-    state: 'due',
-    dueLabel: '28 октября',
-  },
-  {
-    id: 'c2-vznos-sep',
-    title: 'Страховые взносы сотрудников за сентябрь',
-    category: 'vznos',
-    amount: 6000,
-    viaEnp: true,
-    state: 'due',
-    dueLabel: '28 октября',
+    id: 'c2-termination-oct',
+    title: 'Расчёт при увольнении',
+    category: 'salary',
+    amount: 35400,
+    employeePayment: { kind: 'termination', recipient: 'Смирнов Д.О.' },
+    viaEnp: false,
+    state: 'overdue',
+    ...deadline('2026-10-15'),
   },
   {
     id: 'c2-salary-oct-advance',
     title: 'Аванс за октябрь',
     category: 'salary',
     amount: 20000,
+    employeePayment: { kind: 'advance', recipient: 'Носковец О.Н.' },
+    viaEnp: false,
+    state: 'due',
+    ...deadline('2026-10-25'),
+  },
+  {
+    id: 'c2-one-off-oct',
+    title: 'Разовая выплата',
+    category: 'salary',
+    amount: 10000,
+    employeePayment: { kind: 'one-off', recipient: 'Петрова А.А.' },
+    viaEnp: false,
+    state: 'due',
+    ...deadline('2026-10-26'),
+  },
+  {
+    id: 'c2-vacation-oct',
+    title: 'Отпускные',
+    category: 'salary',
+    amount: 28000,
+    employeePayment: { kind: 'vacation', recipient: 'Петрова А.А.' },
+    viaEnp: false,
+    state: 'due',
+    ...deadline('2026-10-23'),
+  },
+  {
+    id: 'c2-sick-leave-oct',
+    title: 'Больничные',
+    category: 'salary',
+    amount: 5600,
+    employeePayment: { kind: 'sick-leave', recipient: 'Сергеев А.И.' },
+    viaEnp: false,
+    state: 'due',
+    ...deadline('2026-10-25'),
+  },
+  {
+    id: 'c2-ndfl-oct',
+    title: 'НДФЛ за 1–22 октября',
+    category: 'ndfl',
+    amount: 6828,
     viaEnp: true,
     state: 'due',
-    dueLabel: '25 октября',
+    ...deadline('2026-10-28'),
+  },
+  {
+    id: 'c2-travma-sep',
+    title: 'Взносы на травматизм за сентябрь',
+    category: 'travma',
+    amount: 200,
+    viaEnp: false,
+    state: 'overdue',
+    ...deadline('2026-10-15'),
   },
 ]
 
@@ -157,7 +252,6 @@ export const CASE2: ObCaseData = {
   nds: CASE2_NDS,
   employees: CASE2_EMPLOYEES,
   payables: CASE2_PAYABLES,
-  taxesUpcoming: CASE2_TAXES_UPCOMING,
   historyLabel: 'Октябрь',
 }
 

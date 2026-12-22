@@ -38,7 +38,10 @@ export function useCase2TotalDue(data: ObCaseData = CASE2): TotalDueContent | nu
   }
   const usnItems = data.taxesUpcoming ? [...data.taxes, data.taxesUpcoming] : data.taxes
 
-  let subtitle = 'Сумма на налоги и взносы по платежам'
+  const hasEmployeePayments = data.employees.some((p) => open(p) && p.category === 'salary')
+  let subtitle = hasEmployeePayments
+    ? 'Сумма на налоги, взносы и выплаты сотрудникам'
+    : 'Сумма на налоги и взносы по платежам'
   if (inWork(usnItems)) {
     subtitle = 'Сумма примерная — расчёт налога по УСН в работе'
   } else if (inWork(data.employees)) {

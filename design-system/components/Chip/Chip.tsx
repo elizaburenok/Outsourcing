@@ -10,6 +10,10 @@ export type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & 
   /** Figma state; drives static look (Playground) or use `undefined` + CSS `:hover` in product. */
   presentation?: ChipFigmaState;
   isSelected?: boolean;
+  /** XS — 32px, M — 48px. По умолчанию сохраняется размер S. */
+  size?: "xs" | "s" | "m";
+  /** Dark — тёмная обводка выбранного таба без брендовой заливки. */
+  color?: "default" | "dark";
   hasResetIcon?: boolean;
   hasLeftAccessory?: boolean;
   hasRightAccessory?: boolean;
@@ -55,6 +59,8 @@ export function Chip({
   chipType = "Chip",
   presentation = "Default",
   isSelected = false,
+  size = "s",
+  color = "default",
   hasResetIcon = false,
   hasLeftAccessory = false,
   hasRightAccessory = false,
@@ -76,10 +82,12 @@ export function Chip({
       typeClass[chipType],
       isSelected ? styles.selected : "",
       isDisabled ? styles.disabled : "",
+      size === "m" ? styles.sizeM : size === "xs" ? styles.sizeXs : "",
+      chipType === "Tab" && color === "dark" ? styles.tabDark : "",
     ];
     if (className) parts.push(className);
     return parts.filter(Boolean).join(" ");
-  }, [chipType, className, isDisabled, isSelected]);
+  }, [chipType, className, isDisabled, isSelected, size, color]);
 
   return (
     <button

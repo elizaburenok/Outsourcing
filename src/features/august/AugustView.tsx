@@ -21,7 +21,7 @@ import AccountantTasks from '@/features/accountant/AccountantTasks'
 import { formatMoney } from '@/lib/format'
 import {
   AUGUST_PAYMENTS,
-  pluralPayments,
+  overduePaymentsLabel,
   usnPayment,
   type AugustPayment,
   type Snapshot,
@@ -43,7 +43,7 @@ function OverdueRow({ items, onOpen }: { items: AugustPayment[]; onOpen: () => v
       <Cell
         textScale="M"
         verticalSpacing="compact"
-        title={<span className="pay-title">{pluralPayments(items.length)} просрочено</span>}
+        title={<span className="pay-title">{overduePaymentsLabel(items.length)}</span>}
         description={
           <span className="pay-note pay-note--overdue">
             Уплатите как можно скорее — начисляются пени

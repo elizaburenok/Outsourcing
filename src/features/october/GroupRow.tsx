@@ -2,13 +2,13 @@ import type { ReactNode } from 'react'
 import { AlertTriangle, Check } from 'lucide-react'
 import { Cell } from '@ds/components/Cell'
 import { formatMoney } from '@/lib/format'
-import { pluralPayments } from '@/data/august'
+import { overduePaymentsLabel, pluralPayments } from '@/data/august'
 import { PayIcon } from '@/features/august/PaymentRow'
 import type { AugustPayment } from '@/data/august'
 import { nearestDue, type PayGroup } from './groups'
 
 /**
- * Подпись «N платёж/платежа просрочен(ы), срок вышел …» — когда среди платежей группы
+ * Подпись с числом просроченных платежей и датой — когда среди платежей группы
  * есть просроченные, но не все (примешаны к предстоящим/ещё не готовым). Общий паттерн
  * для НДС и УСН (макет 894-96775): красным, счётчик — по просроченным, дата — по первому
  * из них (отсортированы overdue → due/process).
@@ -17,13 +17,10 @@ function overdueMixNote(items: AugustPayment[]): ReactNode | undefined {
   if (items.length < 2) return undefined
   const overdueItems = items.filter((p) => p.state === 'overdue')
   if (overdueItems.length === 0) return undefined
-  const count = pluralPayments(overdueItems.length)
-  const verb = overdueItems.length === 1 ? 'просрочен' : 'просрочены'
   const date = overdueItems[0].dueLabel
   return (
     <span className="pay-note pay-note--overdue">
-      {count} {verb}
-      {date ? `, срок вышел ${date}` : ''}
+      {overduePaymentsLabel(overdueItems.length)}{date ? ` ${date}` : ''}
     </span>
   )
 }
@@ -49,23 +46,23 @@ function groupNote(group: PayGroup): ReactNode {
   const allProcessing = group.items.length > 0 && group.items.every((p) => p.state === 'process' && !p.preliminary && !p.payFromLabel)
   if (allProcessing) return <span className="pay-note">Бухгалтер рассчитывает платежи</span>
   const overdue = group.items.filter((p) => p.state === 'overdue')
-  if (group.key === 'employees' && overdue.length > 0)
-    return <span className="pay-note pay-note--overdue">Просрочено, срок вышел {nearestDue(overdue)}</span>
+  if ((group.key === 'employees' || group.key === 'taxes') && overdue.length > 0) {
+    const date = nearestDue(overdue)
+    return (
+      <span className="pay-note pay-note--overdue">
+        {overduePaymentsLabel(overdue.length)}{date ? ` ${date}` : ''}
+      </span>
+    )
+  }
   if (group.key === 'taxes') {
-    if (overdue.length > 0) {
-      const date = nearestDue(overdue)
-      return (
-        <span className="pay-note pay-note--overdue">
-          {overdue.length} {overdue.length === 1 ? 'просрочен' : 'просрочены'}
-          {date ? `, срок вышел ${date}` : ''}
-        </span>
-      )
-    }
+    const nextTax = group.items[0]
+    if (group.items.length === 1 && nextTax.state === 'process' && nextTax.payFromLabel)
+      return <span className="pay-note">С {nextTax.payFromLabel}</span>
     const nearest = nearestDue(group.items.filter((p) => p.state === 'due'))
     return <span className="pay-note">{nearest ? `До ${nearest}` : ''}</span>
   }
   if (overdue.length === group.items.length && overdue.length > 0)
-    return <span className="pay-note pay-note--overdue">Просрочено, срок вышел {nearestDue(overdue)}</span>
+    return <span className="pay-note pay-note--overdue">Просрочено {nearestDue(overdue)}</span>
   if (group.key === 'overdue')
     return <span className="pay-note pay-note--overdue">Уплатите как можно скорее</span>
   if (group.key === 'usn') {
@@ -115,7 +112,8 @@ export default function GroupRow({
   // кроме кейса 2, где даже в `process` показываем предварительную сумму с подписью снизу.
   // Группа с пустым списком (всё уплачено, `done`) тоже может иметь key='usn' — читаем
   // первый платёж через optional chaining, иначе разбор состояния роняет строку.
-  const usnProcessing = group.key === 'usn' && group.items[0]?.state === 'process'
+  const usnProcessing = (group.key === 'usn' || group.key === 'taxes') &&
+    group.items.length === 1 && group.items[0].category === 'usn' && group.items[0].state === 'process'
   const ndsDraft = group.key === 'nds' && group.items[0]?.quarterlyDraft
   // Ещё не готов, но окно оплаты известно (`payFromLabel`): показываем окно и сумму.
   const usnEarly = usnProcessing && !group.items[0]?.preliminary && !!group.items[0]?.payFromLabel

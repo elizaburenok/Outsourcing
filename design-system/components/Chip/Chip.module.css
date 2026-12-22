@@ -111,6 +111,38 @@
   color: var(--t-primitive-primary);
 }
 
+.sizeXs {
+  box-sizing: border-box;
+  height: var(--space-8x);
+  padding: 0 var(--space-3x);
+  border-radius: var(--radius-2-5x);
+  font-weight: var(--font-weight-medium);
+}
+
+/* TUI Chip Tab / M / Dark — Figma GkgjSvgnazNklJKlKwV2PT, 5600:19757. */
+.sizeM {
+  height: var(--spacing-12x);
+  padding: 0 var(--space-4x);
+  border-radius: var(--radius-3x);
+  font-size: var(--font-size-m);
+  line-height: var(--line-height-m);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-m);
+}
+
+.typeTab.tabDark {
+  border-width: var(--border-width-chip-tab);
+}
+
+.typeTab.tabDark.selected {
+  border-color: var(--color-primitive-primary);
+}
+
+.typeTab.tabDark.selected:hover,
+.typeTab.tabDark.selected:active {
+  background: var(--color-state-container-transparent-1-active);
+}
+
 /* Dropdown */
 .typeDropdown:not(.selected) {
   background: var(--t-container-transparent-1);

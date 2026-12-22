@@ -9,7 +9,7 @@ import { Button } from '@ds/components/Button'
 import Card from '@/components/ui/Card'
 import { countWaiting } from '@/data/reports'
 import { formatMoney } from '@/lib/format'
-import { pluralPayments, type AugustPayment } from '@/data/august'
+import { overduePaymentsLabel, type AugustPayment } from '@/data/august'
 import { OCTOBER_PAYMENTS } from '@/data/october'
 import PaymentRow from '@/features/august/PaymentRow'
 import SectionCard from './SectionCard'
@@ -52,7 +52,7 @@ export default function OctoberGroupsView() {
   const drawerProps = openGroup && {
     title:
       openGroup.key === 'overdue'
-        ? `${pluralPayments(openGroup.items.length)} просрочено`
+        ? overduePaymentsLabel(openGroup.items.length)
         : openGroup.title,
     items: openGroup.items,
   }

@@ -138,6 +138,8 @@
   --color-border-default: rgba(25, 25, 25, 0.2);
   /* Bank-02 Input — focus ring and error divider (Figma 1:905) */
   --border-width-input-focus: 2px;
+  /* TUI Chip Tab / M / Dark — обводка из Figma 5600:19757. */
+  --border-width-chip-tab: 1.6px;
   
   /* Elevation — raised card (Surfaces/Card: 0 5px 15px rgba(0,0,0,0.05)) */
   --shadow-surface-card: 0 5px 15px rgba(0, 0, 0, 0.05);
